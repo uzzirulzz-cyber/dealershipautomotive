@@ -1,0 +1,793 @@
+     1→'use client';
+     2→
+     3→import { useState, useEffect, useCallback } from 'react';
+     4→import { useNavigationStore } from '@/stores/navigation';
+     5→import { cn } from '@/lib/utils';
+     6→import type { Vehicle } from '@/types';
+     7→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+     8→import { Button } from '@/components/ui/button';
+     9→import { Input } from '@/components/ui/input';
+    10→import { Badge } from '@/components/ui/badge';
+    11→import { Slider } from '@/components/ui/slider';
+    12→import { Skeleton } from '@/components/ui/skeleton';
+    13→import { Separator } from '@/components/ui/separator';
+    14→import { Textarea } from '@/components/ui/textarea';
+    15→import {
+    16→  Select,
+    17→  SelectContent,
+    18→  SelectItem,
+    19→  SelectTrigger,
+    20→  SelectValue,
+    21→} from '@/components/ui/select';
+    22→import { toast } from 'sonner';
+    23→import {
+    24→  Car,
+    25→  Star,
+    26→  Users,
+    27→  Building2,
+    28→  Award,
+    29→  Search,
+    30→  ChevronRight,
+    31→  Heart,
+    32→  Fuel,
+    33→  Gauge,
+    34→  Cog,
+    35→  Shield,
+    36→  Phone,
+    37→  Mail,
+    38→  Send,
+    39→  ArrowRight,
+    40→  Clock,
+    41→  MapPin,
+    42→  Zap,
+    43→  Crown,
+    44→  DollarSign,
+    45→  TrendingUp,
+    46→  Trophy,
+    47→  CheckCircle2,
+    48→  Sparkles,
+    49→  Calendar,
+    50→  Truck,
+    51→  FileText,
+    52→  MessageSquare,
+    53→  ChevronLeft,
+    54→} from 'lucide-react';
+    55→
+    56→// ─── Helpers ───────────────────────────────────────────────────────────
+    57→function formatPKR(price: number): string {
+    58→  return `PKR ${new Intl.NumberFormat('en-PK').format(price)}`;
+    59→}
+    60→
+    61→function parseImages(images?: string): string[] {
+    62→  if (!images) return [];
+    63→  try { return JSON.parse(images); } catch { return []; }
+    64→}
+    65→
+    66→function VehicleCard({ vehicle, compact = false }: { vehicle: Vehicle; compact?: boolean }) {
+    67→  const { navigate } = useNavigationStore();
+    68→  const images = parseImages(vehicle.images);
+    69→  const img = images[0] || '/placeholder-car.png';
+    70→
+    71→  return (
+    72→    <Card
+    73→      className="vehicle-card-hover cursor-pointer overflow-hidden border border-border/50 hover:shadow-lg transition-all duration-300 hover:-translate-y-1 group"
+    74→      onClick={() => navigate('vehicle-detail', { id: vehicle.id })}
+    75→    >
+    76→      <div className={cn('relative overflow-hidden bg-muted', compact ? 'h-40' : 'h-48')}>
+    77→        <img src={img} alt={`${vehicle.make} ${vehicle.model}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+    78→        {vehicle.isFeatured && (
+    79→          <Badge className="absolute top-2 left-2 bg-amber-500 text-white text-xs">Featured</Badge>
+    80→        )}
+    81→        <button
+    82→          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/80 flex items-center justify-center hover:bg-white transition-colors"
+    83→          onClick={(e) => { e.stopPropagation(); toast.info('Added to wishlist'); }}
+    84→        >
+    85→          <Heart className="w-4 h-4 text-muted-foreground" />
+    86→        </button>
+    87→      </div>
+    88→      <CardContent className={cn('p-3', compact && 'p-2')}>
+    89→        <h3 className="font-semibold text-sm line-clamp-1">{vehicle.year} {vehicle.make} {vehicle.model}</h3>
+    90→        {vehicle.variant && <p className="text-xs text-muted-foreground truncate">{vehicle.variant}</p>}
+    91→        <p className="text-primary font-bold text-sm mt-1">{formatPKR(vehicle.price)}</p>
+    92→        <div className="flex flex-wrap gap-1 mt-2">
+    93→          {vehicle.mileage && (
+    94→            <span className="flex items-center gap-1 text-xs text-muted-foreground"><Gauge className="w-3 h-3" />{vehicle.mileage.toLocaleString()} km</span>
+    95→          )}
+    96→          <span className="flex items-center gap-1 text-xs text-muted-foreground"><Fuel className="w-3 h-3" />{vehicle.fuelType}</span>
+    97→          <span className="flex items-center gap-1 text-xs text-muted-foreground"><Cog className="w-3 h-3" />{vehicle.transmission}</span>
+    98→        </div>
+    99→      </CardContent>
+   100→    </Card>
+   101→  );
+   102→}
+   103→
+   104→function SectionHeader({ title, onViewAll, view }: { title: string; onViewAll?: string; view?: string }) {
+   105→  const { navigate } = useNavigationStore();
+   106→  return (
+   107→    <div className="flex items-center justify-between mb-4">
+   108→      <h2 className="text-xl sm:text-2xl font-bold">{title}</h2>
+   109→      {onViewAll && (
+   110→        <button
+   111→          className="text-sm text-primary hover:underline flex items-center gap-1 font-medium"
+   112→          onClick={() => view && navigate(view as any)}
+   113→        >
+   114→          View All <ChevronRight className="w-4 h-4" />
+   115→        </button>
+   116→      )}
+   117→    </div>
+   118→  );
+   119→}
+   120→
+   121→// ─── Categories data ──────────────────────────────────────────────────
+   122→const categories = [
+   123→  { label: 'New Cars', icon: Sparkles, category: 'new', count: 85 },
+   124→  { label: 'Used Cars', icon: Car, category: 'used', count: 210 },
+   125→  { label: 'Certified Pre-Owned', icon: CheckCircle2, category: 'certified', count: 45 },
+   126→  { label: 'Luxury Cars', icon: Crown, category: 'luxury', count: 38 },
+   127→  { label: 'SUVs', icon: Truck, category: 'suv', count: 62 },
+   128→  { label: 'Sedans', icon: Car, category: 'sedan', count: 95 },
+   129→  { label: 'Hatchbacks', icon: Car, category: 'hatchback', count: 48 },
+   130→  { label: 'Hybrid', icon: Zap, category: 'hybrid', count: 22 },
+   131→  { label: 'Electric', icon: Zap, category: 'electric', count: 15 },
+   132→  { label: 'Commercial', icon: Truck, category: 'commercial', count: 30 },
+   133→  { label: 'Imported', icon: FileText, category: 'imported', count: 42 },
+   134→  { label: 'Export', icon: TrendingUp, category: 'export', count: 18 },
+   135→];
+   136→
+   137→// ─── Main Component ───────────────────────────────────────────────────
+   138→export default function StorefrontHome() {
+   139→  const { navigate } = useNavigationStore();
+   140→
+   141→  // Data states
+   142→  const [featuredVehicles, setFeaturedVehicles] = useState<Vehicle[]>([]);
+   143→  const [latestVehicles, setLatestVehicles] = useState<Vehicle[]>([]);
+   144→  const [rentalVehicles, setRentalVehicles] = useState<Vehicle[]>([]);
+   145→  const [luxuryVehicles, setLuxuryVehicles] = useState<Vehicle[]>([]);
+   146→  const [budgetVehicles, setBudgetVehicles] = useState<Vehicle[]>([]);
+   147→  const [testimonials, setTestimonials] = useState<any[]>([]);
+   148→  const [newsArticles, setNewsArticles] = useState<any[]>([]);
+   149→
+   150→  // Loading states
+   151→  const [loadingFeatured, setLoadingFeatured] = useState(true);
+   152→  const [loadingLatest, setLoadingLatest] = useState(true);
+   153→  const [loadingRentals, setLoadingRentals] = useState(true);
+   154→  const [loadingLuxury, setLoadingLuxury] = useState(true);
+   155→  const [loadingBudget, setLoadingBudget] = useState(true);
+   156→
+   157→  // Search form
+   158→  const [searchMake, setSearchMake] = useState('');
+   159→  const [searchModel, setSearchModel] = useState('');
+   160→  const [searchPrice, setSearchPrice] = useState('');
+   161→
+   162→  // Finance calculator
+   163→  const [loanAmount, setLoanAmount] = useState(3000000);
+   164→  const [interestRate, setInterestRate] = useState(15);
+   165→  const [tenure, setTenure] = useState(5);
+   166→
+   167→  // Contact form
+   168→  const [contactForm, setContactForm] = useState({ name: '', email: '', phone: '', message: '' });
+   169→  const [contactLoading, setContactLoading] = useState(false);
+   170→
+   171→  // Carousel scroll ref
+   172→  const carouselRef = { current: null as HTMLDivElement | null };
+   173→
+   174→  // Calculate EMI
+   175→  const monthlyRate = interestRate / 12 / 100;
+   176→  const emi = monthlyRate > 0
+   177→    ? (loanAmount * monthlyRate * Math.pow(1 + monthlyRate, tenure * 12)) / (Math.pow(1 + monthlyRate, tenure * 12) - 1)
+   178→    : loanAmount / (tenure * 12);
+   179→
+   180→  // Fetch functions
+   181→  const fetchFeatured = useCallback(async () => {
+   182→    try {
+   183→      const res = await fetch('/api/vehicles?isFeatured=true&limit=6');
+   184→      const json = await res.json();
+   185→      if (json.success) setFeaturedVehicles(json.data.vehicles || json.data || []);
+   186→    } catch { /* silent */ } finally { setLoadingFeatured(false); }
+   187→  }, []);
+   188→
+   189→  const fetchLatest = useCallback(async () => {
+   190→    try {
+   191→      const res = await fetch('/api/vehicles?limit=6&sort=latest');
+   192→      const json = await res.json();
+   193→      if (json.success) setLatestVehicles(json.data.vehicles || json.data || []);
+   194→    } catch { /* silent */ } finally { setLoadingLatest(false); }
+   195→  }, []);
+   196→
+   197→  const fetchRentals = useCallback(async () => {
+   198→    try {
+   199→      const res = await fetch('/api/vehicles?isRentalAvailable=true&limit=4');
+   200→      const json = await res.json();
+   201→      if (json.success) setRentalVehicles(json.data.vehicles || json.data || []);
+   202→    } catch { /* silent */ } finally { setLoadingRentals(false); }
+   203→  }, []);
+   204→
+   205→  const fetchLuxury = useCallback(async () => {
+   206→    try {
+   207→      const res = await fetch('/api/vehicles?category=luxury&limit=4');
+   208→      const json = await res.json();
+   209→      if (json.success) setLuxuryVehicles(json.data.vehicles || json.data || []);
+   210→    } catch { /* silent */ } finally { setLoadingLuxury(false); }
+   211→  }, []);
+   212→
+   213→  const fetchBudget = useCallback(async () => {
+   214→    try {
+   215→      const res = await fetch('/api/vehicles?maxPrice=3000000&limit=4');
+   216→      const json = await res.json();
+   217→      if (json.success) setBudgetVehicles(json.data.vehicles || json.data || []);
+   218→    } catch { /* silent */ } finally { setLoadingBudget(false); }
+   219→  }, []);
+   220→
+   221→  const fetchTestimonials = useCallback(async () => {
+   222→    try {
+   223→      const res = await fetch('/api/admin/testimonials');
+   224→      const json = await res.json();
+   225→      if (json.success) setTestimonials(json.data || []);
+   226→    } catch { setTestimonials([]); }
+   227→  }, []);
+   228→
+   229→  const fetchNews = useCallback(async () => {
+   230→    try {
+   231→      const res = await fetch('/api/admin/testimonials');
+   232→      const json = await res.json();
+   233→      if (json.success && json.data) setNewsArticles([]);
+   234→    } catch { setNewsArticles([]); }
+   235→  }, []);
+   236→
+   237→  useEffect(() => {
+   238→    fetchFeatured();
+   239→    fetchLatest();
+   240→    fetchRentals();
+   241→    fetchLuxury();
+   242→    fetchBudget();
+   243→    fetchTestimonials();
+   244→    fetchNews();
+   245→  }, [fetchFeatured, fetchLatest, fetchRentals, fetchLuxury, fetchBudget, fetchTestimonials, fetchNews]);
+   246→
+   247→  const handleSearch = () => {
+   248→    const params: Record<string, string> = {};
+   249→    if (searchMake) params.make = searchMake;
+   250→    if (searchModel) params.model = searchModel;
+   251→    if (searchPrice) params.maxPrice = searchPrice;
+   252→    navigate('vehicle-listing', params);
+   253→  };
+   254→
+   255→  const handleSubmitContact = async () => {
+   256→    if (!contactForm.name || !contactForm.email || !contactForm.message) {
+   257→      toast.error('Please fill in all required fields');
+   258→      return;
+   259→    }
+   260→    setContactLoading(true);
+   261→    try {
+   262→      const res = await fetch('/api/inquiries', {
+   263→        method: 'POST',
+   264→        headers: { 'Content-Type': 'application/json' },
+   265→        body: JSON.stringify({
+   266→          name: contactForm.name,
+   267→          email: contactForm.email,
+   268→          phone: contactForm.phone,
+   269→          subject: 'General Inquiry from Website',
+   270→          message: contactForm.message,
+   271→          type: 'general',
+   272→        }),
+   273→      });
+   274→      const json = await res.json();
+   275→      if (json.success) {
+   276→        toast.success('Inquiry submitted successfully!');
+   277→        setContactForm({ name: '', email: '', phone: '', message: '' });
+   278→      } else {
+   279→        toast.error(json.error || 'Failed to submit inquiry');
+   280→      }
+   281→    } catch { toast.error('Network error'); } finally { setContactLoading(false); }
+   282→  };
+   283→
+   284→  // Fallback testimonials
+   285→  const displayTestimonials = testimonials.length > 0 ? testimonials : [
+   286→    { name: 'Ahmed Khan', role: 'Business Owner', content: 'Excellent service! Found my dream Toyota Corolla at a great price. The team was very professional and helped with all the paperwork.', rating: 5, avatar: null },
+   287→    { name: 'Sara Malik', role: 'Doctor', content: 'Best car buying experience in Lahore. The certified pre-owned Honda Civic was in pristine condition. Highly recommended!', rating: 5, avatar: null },
+   288→    { name: 'Usman Ali', role: 'IT Professional', content: 'Their rental service is top-notch. I rented a car for a week and the process was seamless. Will definitely use again.', rating: 4, avatar: null },
+   289→  ];
+   290→
+   291→  // Fallback news
+   292→  const displayNews = newsArticles.length > 0 ? newsArticles : [
+   293→    { title: 'Pakistan Auto Industry Sees 15% Growth in Q4 2024', excerpt: 'The automotive sector in Pakistan has shown remarkable recovery with significant growth in vehicle sales and production numbers.', date: '2024-12-15', image: null },
+   294→    { title: 'Electric Vehicles: The Future of Pakistani Roads', excerpt: 'With new government policies and increasing charging infrastructure, EVs are becoming more accessible to Pakistani consumers.', date: '2024-12-10', image: null },
+   295→    { title: 'Tips for Buying Your First Car in Pakistan', excerpt: 'Essential guide for first-time car buyers covering budget planning, documentation, and choosing the right vehicle.', date: '2024-12-05', image: null },
+   296→  ];
+   297→
+   298→  const scrollCarousel = (direction: 'left' | 'right') => {
+   299→    if (carouselRef.current) {
+   300→      const scrollAmt = 320;
+   301→      carouselRef.current.scrollBy({ left: direction === 'left' ? -scrollAmt : scrollAmt, behavior: 'smooth' });
+   302→    }
+   303→  };
+   304→
+   305→  return (
+   306→    <div className="min-h-screen bg-background">
+   307→      {/* ─── (a) Hero Banner ─────────────────────────────────────────── */}
+   308→      <section className="relative overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-800 to-emerald-950 text-white">
+   309→        <div className="absolute inset-0 opacity-10">
+   310→          <div className="absolute top-10 right-20 w-96 h-96 bg-emerald-400 rounded-full blur-3xl" />
+   311→          <div className="absolute bottom-10 left-10 w-72 h-72 bg-amber-400 rounded-full blur-3xl" />
+   312→        </div>
+   313→        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+   314→          <div className="max-w-3xl mx-auto text-center">
+   315→            <Badge className="bg-amber-500/20 text-amber-300 border-amber-500/30 mb-4 px-4 py-1">Pakistan&apos;s Trusted Auto Marketplace</Badge>
+   316→            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold leading-tight mb-4">
+   317→              Find Your <span className="text-amber-400">Perfect</span> Vehicle
+   318→            </h1>
+   319→            <p className="text-emerald-100 text-base sm:text-lg mb-8 max-w-2xl mx-auto">
+   320→              Explore 500+ vehicles from trusted dealers. Buy, rent, or sell with confidence at Friends Motor Private Limited.
+   321→            </p>
+   322→
+   323→            {/* Search Bar */}
+   324→            <div className="bg-white/10 backdrop-blur-md rounded-xl p-3 sm:p-4 max-w-4xl mx-auto">
+   325→              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+   326→                <Input
+   327→                  placeholder="Make (e.g. Toyota)"
+   328→                  value={searchMake}
+   329→                  onChange={(e) => setSearchMake(e.target.value)}
+   330→                  className="bg-white/90 text-foreground border-0"
+   331→                />
+   332→                <Input
+   333→                  placeholder="Model (e.g. Corolla)"
+   334→                  value={searchModel}
+   335→                  onChange={(e) => setSearchModel(e.target.value)}
+   336→                  className="bg-white/90 text-foreground border-0"
+   337→                />
+   338→                <Select value={searchPrice} onValueChange={setSearchPrice}>
+   339→                  <SelectTrigger className="bg-white/90 text-foreground border-0">
+   340→                    <SelectValue placeholder="Price Range" />
+   341→                  </SelectTrigger>
+   342→                  <SelectContent>
+   343→                    <SelectItem value="1000000">Under 10 Lac</SelectItem>
+   344→                    <SelectItem value="2000000">Under 20 Lac</SelectItem>
+   345→                    <SelectItem value="5000000">Under 50 Lac</SelectItem>
+   346→                    <SelectItem value="10000000">Under 1 Crore</SelectItem>
+   347→                  </SelectContent>
+   348→                </Select>
+   349→                <Button onClick={handleSearch} className="bg-amber-500 hover:bg-amber-600 text-white font-semibold">
+   350→                  <Search className="w-4 h-4 mr-2" /> Search
+   351→                </Button>
+   352→              </div>
+   353→            </div>
+   354→
+   355→            <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6">
+   356→              <Button size="lg" variant="secondary" className="bg-white text-emerald-900 hover:bg-white/90 font-semibold" onClick={() => navigate('vehicle-listing')}>
+   357→                Browse Vehicles <ArrowRight className="w-4 h-4 ml-2" />
+   358→              </Button>
+   359→              <Button size="lg" variant="outline" className="border-white/30 text-white hover:bg-white/10" onClick={() => navigate('rentals')}>
+   360→                Rent a Car <Car className="w-4 h-4 ml-2" />
+   361→              </Button>
+   362→            </div>
+   363→          </div>
+   364→        </div>
+   365→      </section>
+   366→
+   367→      {/* ─── (b) Stats Bar ──────────────────────────────────────────── */}
+   368→      <section className="bg-primary text-primary-foreground">
+   369→        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+   370→          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-8">
+   371→            {[
+   372→              { icon: Car, label: 'Vehicles', value: '500+' },
+   373→              { icon: Users, label: 'Happy Customers', value: '200+' },
+   374→              { icon: Building2, label: 'Dealers', value: '50+' },
+   375→              { icon: Award, label: 'Years Experience', value: '10+' },
+   376→            ].map((stat) => (
+   377→              <div key={stat.label} className="flex items-center gap-3 justify-center">
+   378→                <div className="w-10 h-10 rounded-full bg-primary-foreground/20 flex items-center justify-center">
+   379→                  <stat.icon className="w-5 h-5" />
+   380→                </div>
+   381→                <div>
+   382→                  <p className="text-xl sm:text-2xl font-bold">{stat.value}</p>
+   383→                  <p className="text-xs text-primary-foreground/70">{stat.label}</p>
+   384→                </div>
+   385→              </div>
+   386→            ))}
+   387→          </div>
+   388→        </div>
+   389→      </section>
+   390→
+   391→      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12 py-8 sm:py-12">
+   392→
+   393→        {/* ─── (c) Vehicle Categories Grid ───────────────────────────── */}
+   394→        <section>
+   395→          <SectionHeader title="Browse by Category" view="vehicle-listing" />
+   396→          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4">
+   397→            {categories.map((cat) => (
+   398→              <Card
+   399→                key={cat.category}
+   400→                className="cursor-pointer hover:shadow-md hover:-translate-y-1 transition-all duration-200 group border-border/50 text-center"
+   401→                onClick={() => navigate('vehicle-listing', { category: cat.category })}
+   402→              >
+   403→                <CardContent className="p-4 flex flex-col items-center gap-2">
+   404→                  <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+   405→                    <cat.icon className="w-6 h-6" />
+   406→                  </div>
+   407→                  <span className="font-medium text-sm">{cat.label}</span>
+   408→                  <span className="text-xs text-muted-foreground">{cat.count} vehicles</span>
+   409→                </CardContent>
+   410→              </Card>
+   411→            ))}
+   412→          </div>
+   413→        </section>
+   414→
+   415→        {/* ─── (d) Featured Vehicles Carousel ─────────────────────────── */}
+   416→        <section>
+   417→          <SectionHeader title="Featured Vehicles" view="vehicle-listing" />
+   418→          <div className="relative">
+   419→            <button
+   420→              onClick={() => scrollCarousel('left')}
+   421→              className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-background shadow-lg border flex items-center justify-center hover:bg-muted transition-colors hidden sm:flex"
+   422→            >
+   423→              <ChevronLeft className="w-5 h-5" />
+   424→            </button>
+   425→            <div ref={carouselRef} className="flex gap-4 overflow-x-auto scrollbar-hide pb-4 snap-x snap-mandatory scroll-smooth" style={{ scrollbarWidth: 'none' }}>
+   426→              {loadingFeatured ? (
+   427→                Array.from({ length: 4 }).map((_, i) => (
+   428→                  <div key={i} className="min-w-[280px] sm:min-w-[300px]">
+   429→                    <Skeleton className="h-64 w-full rounded-lg" />
+   430→                  </div>
+   431→                ))
+   432→              ) : featuredVehicles.length === 0 ? (
+   433→                <p className="text-muted-foreground py-8 px-4">No featured vehicles available</p>
+   434→              ) : (
+   435→                featuredVehicles.map((v) => (
+   436→                  <div key={v.id} className="min-w-[280px] sm:min-w-[300px] snap-start">
+   437→                    <VehicleCard vehicle={v} />
+   438→                  </div>
+   439→                ))
+   440→              )}
+   441→            </div>
+   442→            <button
+   443→              onClick={() => scrollCarousel('right')}
+   444→              className="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-background shadow-lg border flex items-center justify-center hover:bg-muted transition-colors hidden sm:flex"
+   445→            >
+   446→              <ChevronRight className="w-5 h-5" />
+   447→            </button>
+   448→          </div>
+   449→        </section>
+   450→
+   451→        {/* ─── (e) Latest Arrivals ───────────────────────────────────── */}
+   452→        <section>
+   453→          <SectionHeader title="Latest Arrivals" view="vehicle-listing" />
+   454→          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+   455→            {loadingLatest ? (
+   456→              Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-64 w-full rounded-lg" />)
+   457→            ) : latestVehicles.length === 0 ? (
+   458→              <p className="text-muted-foreground col-span-full py-8">No vehicles found</p>
+   459→            ) : (
+   460→              latestVehicles.map((v) => <VehicleCard key={v.id} vehicle={v} compact />)
+   461→            )}
+   462→          </div>
+   463→        </section>
+   464→
+   465→        {/* ─── (f) Rental Offers Section ──────────────────────────────── */}
+   466→        <section>
+   467→          <SectionHeader title="Rental Offers" view="rentals" />
+   468→          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+   469→            {loadingRentals ? (
+   470→              Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-72 w-full rounded-lg" />)
+   471→            ) : rentalVehicles.length === 0 ? (
+   472→              <p className="text-muted-foreground col-span-full py-8">No rental vehicles available</p>
+   473→            ) : (
+   474→              rentalVehicles.map((v) => {
+   475→                const images = parseImages(v.images);
+   476→                return (
+   477→                  <Card key={v.id} className="overflow-hidden border border-border/50 hover:shadow-md transition-shadow cursor-pointer" onClick={() => navigate('vehicle-detail', { id: v.id })}>
+   478→                    <div className="relative h-40 bg-muted">
+   479→                      <img src={images[0] || '/placeholder-car.png'} alt="" className="w-full h-full object-cover" />
+   480→                      <Badge className="absolute top-2 left-2 bg-emerald-600 text-white">Available for Rent</Badge>
+   481→                    </div>
+   482→                    <CardContent className="p-3">
+   483→                      <h3 className="font-semibold text-sm">{v.year} {v.make} {v.model}</h3>
+   484→                      <div className="flex items-center gap-2 mt-2">
+   485→                        <span className="text-xs text-muted-foreground">Daily:</span>
+   486→                        <span className="text-primary font-bold text-sm">{formatPKR(v.rentalPriceDaily || 0)}</span>
+   487→                      </div>
+   488→                      <Button size="sm" className="w-full mt-3 bg-emerald-600 hover:bg-emerald-700 text-white" onClick={(e) => { e.stopPropagation(); navigate('rentals'); }}>
+   489→                        Book Now
+   490→                      </Button>
+   491→                    </CardContent>
+   492→                  </Card>
+   493→                );
+   494→              })
+   495→            )}
+   496→          </div>
+   497→        </section>
+   498→
+   499→        {/* ─── (g) Luxury Collection ──────────────────────────────────── */}
+   500→        <section className="bg-gradient-to-br from-amber-50 to-amber-100/50 dark:from-amber-950/20 dark:to-amber-900/10 rounded-2xl p-4 sm:p-6 border border-amber-200/50">
+   501→          <div className="flex items-center gap-2 mb-4">
+   502→            <Crown className="w-6 h-6 text-amber-600" />
+   503→            <h2 className="text-xl sm:text-2xl font-bold text-amber-900 dark:text-amber-200">Luxury Collection</h2>
+   504→          </div>
+   505→          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+   506→            {loadingLuxury ? (
+   507→              Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-64 w-full rounded-lg" />)
+   508→            ) : luxuryVehicles.length === 0 ? (
+   509→              <p className="text-muted-foreground col-span-full py-8">No luxury vehicles available</p>
+   510→            ) : (
+   511→              luxuryVehicles.map((v) => (
+   512→                <Card key={v.id} className="overflow-hidden border-amber-200/50 hover:shadow-lg transition-shadow cursor-pointer" onClick={() => navigate('vehicle-detail', { id: v.id })}>
+   513→                  <div className="relative h-40 bg-muted">
+   514→                    <img src={parseImages(v.images)[0] || '/placeholder-car.png'} alt="" className="w-full h-full object-cover" />
+   515→                    <Badge className="absolute top-2 left-2 bg-amber-600 text-white"><Crown className="w-3 h-3 mr-1" />Luxury</Badge>
+   516→                  </div>
+   517→                  <CardContent className="p-3">
+   518→                    <h3 className="font-semibold text-sm">{v.year} {v.make} {v.model}</h3>
+   519→                    <p className="text-amber-700 font-bold text-sm mt-1">{formatPKR(v.price)}</p>
+   520→                  </CardContent>
+   521→                </Card>
+   522→              ))
+   523→            )}
+   524→          </div>
+   525→        </section>
+   526→
+   527→        {/* ─── (h) Budget-Friendly Section ────────────────────────────── */}
+   528→        <section>
+   529→          <SectionHeader title="Budget-Friendly Vehicles" view="vehicle-listing" />
+   530→          <p className="text-muted-foreground text-sm mb-4">All vehicles under PKR 30,00,000</p>
+   531→          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+   532→            {loadingBudget ? (
+   533→              Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-64 w-full rounded-lg" />)
+   534→            ) : budgetVehicles.length === 0 ? (
+   535→              <p className="text-muted-foreground col-span-full py-8">No budget vehicles available</p>
+   536→            ) : (
+   537→              budgetVehicles.map((v) => <VehicleCard key={v.id} vehicle={v} compact />)
+   538→            )}
+   539→          </div>
+   540→        </section>
+   541→
+   542→        {/* ─── (i) Finance Calculator ─────────────────────────────────── */}
+   543→        <section>
+   544→          <SectionHeader title="Finance Calculator" />
+   545→          <Card className="border-border/50">
+   546→            <CardContent className="p-4 sm:p-6">
+   547→              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+   548→                <div className="space-y-6">
+   549→                  <div>
+   550→                    <label className="text-sm font-medium mb-2 block">Loan Amount: <span className="text-primary font-bold">{formatPKR(loanAmount)}</span></label>
+   551→                    <Slider
+   552→                      value={[loanAmount]}
+   553→                      onValueChange={(v) => setLoanAmount(v[0])}
+   554→                      min={500000}
+   555→                      max={20000000}
+   556→                      step={100000}
+   557→                      className="mt-2"
+   558→                    />
+   559→                    <div className="flex justify-between text-xs text-muted-foreground mt-1">
+   560→                      <span>5 Lac</span><span>2 Crore</span>
+   561→                    </div>
+   562→                  </div>
+   563→                  <div>
+   564→                    <label className="text-sm font-medium mb-2 block">Interest Rate: <span className="text-primary font-bold">{interestRate}%</span></label>
+   565→                    <Slider
+   566→                      value={[interestRate]}
+   567→                      onValueChange={(v) => setInterestRate(v[0])}
+   568→                      min={5}
+   569→                      max={30}
+   570→                      step={0.5}
+   571→                      className="mt-2"
+   572→                    />
+   573→                    <div className="flex justify-between text-xs text-muted-foreground mt-1">
+   574→                      <span>5%</span><span>30%</span>
+   575→                    </div>
+   576→                  </div>
+   577→                  <div>
+   578→                    <label className="text-sm font-medium mb-2 block">Tenure: <span className="text-primary font-bold">{tenure} years</span></label>
+   579→                    <Slider
+   580→                      value={[tenure]}
+   581→                      onValueChange={(v) => setTenure(v[0])}
+   582→                      min={1}
+   583→                      max={7}
+   584→                      step={1}
+   585→                      className="mt-2"
+   586→                    />
+   587→                    <div className="flex justify-between text-xs text-muted-foreground mt-1">
+   588→                      <span>1 year</span><span>7 years</span>
+   589→                    </div>
+   590→                  </div>
+   591→                </div>
+   592→                <div className="bg-emerald-50 dark:bg-emerald-950/30 rounded-xl p-6 flex flex-col items-center justify-center text-center">
+   593→                  <p className="text-sm text-muted-foreground mb-1">Estimated Monthly EMI</p>
+   594→                  <p className="text-3xl sm:text-4xl font-extrabold text-primary">{formatPKR(Math.round(emi))}</p>
+   595→                  <Separator className="my-4" />
+   596→                  <div className="grid grid-cols-2 gap-4 text-sm w-full">
+   597→                    <div>
+   598→                      <p className="text-muted-foreground">Total Amount</p>
+   599→                      <p className="font-semibold">{formatPKR(Math.round(emi * tenure * 12))}</p>
+   600→                    </div>
+   601→                    <div>
+   602→                      <p className="text-muted-foreground">Total Interest</p>
+   603→                      <p className="font-semibold text-red-500">{formatPKR(Math.round(emi * tenure * 12 - loanAmount))}</p>
+   604→                    </div>
+   605→                  </div>
+   606→                  <Button className="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => navigate('vehicle-listing')}>
+   607→                    Apply for Financing
+   608→                  </Button>
+   609→                </div>
+   610→              </div>
+   611→            </CardContent>
+   612→          </Card>
+   613→        </section>
+   614→
+   615→        {/* ─── (j) Testimonials ──────────────────────────────────────── */}
+   616→        <section>
+   617→          <SectionHeader title="What Our Customers Say" />
+   618→          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+   619→            {displayTestimonials.map((t, i) => (
+   620→              <Card key={i} className="border-border/50">
+   621→                <CardContent className="p-5">
+   622→                  <div className="flex gap-0.5 mb-3">
+   623→                    {Array.from({ length: 5 }).map((_, si) => (
+   624→                      <Star key={si} className={cn('w-4 h-4', si < t.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30')} />
+   625→                    ))}
+   626→                  </div>
+   627→                  <p className="text-sm text-muted-foreground mb-4">&ldquo;{t.content}&rdquo;</p>
+   628→                  <div className="flex items-center gap-3">
+   629→                    <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
+   630→                      <span className="text-emerald-700 font-semibold text-sm">{t.name.charAt(0)}</span>
+   631→                    </div>
+   632→                    <div>
+   633→                      <p className="font-semibold text-sm">{t.name}</p>
+   634→                      <p className="text-xs text-muted-foreground">{t.role || 'Customer'}</p>
+   635→                    </div>
+   636→                  </div>
+   637→                </CardContent>
+   638→              </Card>
+   639→            ))}
+   640→          </div>
+   641→        </section>
+   642→
+   643→        {/* ─── (k) Insurance Partners ─────────────────────────────────── */}
+   644→        <section>
+   645→          <SectionHeader title="Insurance Partners" />
+   646→          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+   647→            {['Jubilee Insurance', 'EFU Life', 'Adamjee Insurance', 'State Life', 'Pak Qatar'].map((name) => (
+   648→              <Card key={name} className="border-border/50 hover:shadow-md transition-shadow">
+   649→                <CardContent className="p-4 flex flex-col items-center justify-center gap-2">
+   650→                  <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center">
+   651→                    <Shield className="w-6 h-6 text-emerald-700" />
+   652→                  </div>
+   653→                  <span className="text-xs font-medium text-center">{name}</span>
+   654→                </CardContent>
+   655→              </Card>
+   656→            ))}
+   657→          </div>
+   658→        </section>
+   659→
+   660→        {/* ─── (l) Company Achievements ───────────────────────────────── */}
+   661→        <section>
+   662→          <SectionHeader title="Our Achievements" />
+   663→          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+   664→            {[
+   665→              { icon: Trophy, title: 'Best Auto Dealer 2024', desc: 'Awarded by Pakistan Auto Association' },
+   666→              { icon: Users, title: '10,000+ Vehicles Sold', desc: 'Trusted by thousands of customers' },
+   667→              { icon: Star, title: '4.8/5 Customer Rating', desc: 'Consistently rated excellent' },
+   668→              { icon: TrendingUp, title: '200% Growth in 3 Years', desc: 'Fastest growing auto marketplace' },
+   669→            ].map((a) => (
+   670→              <Card key={a.title} className="border-border/50 hover:shadow-md transition-shadow">
+   671→                <CardContent className="p-5 text-center">
+   672→                  <div className="w-12 h-12 rounded-full bg-amber-100 mx-auto flex items-center justify-center mb-3">
+   673→                    <a.icon className="w-6 h-6 text-amber-700" />
+   674→                  </div>
+   675→                  <h3 className="font-semibold text-sm mb-1">{a.title}</h3>
+   676→                  <p className="text-xs text-muted-foreground">{a.desc}</p>
+   677→                </CardContent>
+   678→              </Card>
+   679→            ))}
+   680→          </div>
+   681→        </section>
+   682→
+   683→        {/* ─── (m) Automotive News ───────────────────────────────────── */}
+   684→        <section>
+   685→          <SectionHeader title="Automotive News" />
+   686→          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+   687→            {displayNews.map((n, i) => (
+   688→              <Card key={i} className="overflow-hidden border-border/50 hover:shadow-md transition-shadow cursor-pointer">
+   689→                <div className="h-40 bg-gradient-to-br from-emerald-100 to-emerald-200 dark:from-emerald-900/30 dark:to-emerald-800/30 flex items-center justify-center">
+   690→                  <FileText className="w-12 h-12 text-emerald-600/50" />
+   691→                </div>
+   692→                <CardContent className="p-4">
+   693→                  <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1"><Calendar className="w-3 h-3" />{n.date}</p>
+   694→                  <h3 className="font-semibold text-sm line-clamp-2 mb-1">{n.title}</h3>
+   695→                  <p className="text-xs text-muted-foreground line-clamp-2">{n.excerpt}</p>
+   696→                </CardContent>
+   697→              </Card>
+   698→            ))}
+   699→          </div>
+   700→        </section>
+   701→
+   702→        {/* ─── (n) Contact/Inquiry Section ────────────────────────────── */}
+   703→        <section>
+   704→          <SectionHeader title="Contact Us" />
+   705→          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+   706→            <Card className="border-border/50 bg-emerald-50 dark:bg-emerald-950/20">
+   707→              <CardContent className="p-6 space-y-6">
+   708→                <h3 className="font-bold text-lg">Get in Touch</h3>
+   709→                <p className="text-sm text-muted-foreground">Have questions? Send us an inquiry and our team will get back to you within 24 hours.</p>
+   710→                <div className="space-y-4">
+   711→                  <div className="flex items-center gap-3">
+   712→                    <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
+   713→                      <Phone className="w-5 h-5 text-emerald-700" />
+   714→                    </div>
+   715→                    <div>
+   716→                      <p className="text-sm font-medium">Phone</p>
+   717→                      <p className="text-sm text-muted-foreground">+92 300 1234567</p>
+   718→                    </div>
+   719→                  </div>
+   720→                  <div className="flex items-center gap-3">
+   721→                    <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
+   722→                      <Mail className="w-5 h-5 text-emerald-700" />
+   723→                    </div>
+   724→                    <div>
+   725→                      <p className="text-sm font-medium">Email</p>
+   726→                      <p className="text-sm text-muted-foreground">info@friendsmotor.pk</p>
+   727→                    </div>
+   728→                  </div>
+   729→                  <div className="flex items-center gap-3">
+   730→                    <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
+   731→                      <MapPin className="w-5 h-5 text-emerald-700" />
+   732→                    </div>
+   733→                    <div>
+   734→                      <p className="text-sm font-medium">Address</p>
+   735→                      <p className="text-sm text-muted-foreground">Main Boulevard, Gulberg III, Lahore</p>
+   736→                    </div>
+   737→                  </div>
+   738→                </div>
+   739→              </CardContent>
+   740→            </Card>
+   741→
+   742→            <Card className="border-border/50">
+   743→              <CardContent className="p-6">
+   744→                <h3 className="font-bold text-lg mb-4">Send an Inquiry</h3>
+   745→                <div className="space-y-3">
+   746→                  <div>
+   747→                    <label className="text-sm font-medium mb-1 block">Name *</label>
+   748→                    <Input
+   749→                      placeholder="Your full name"
+   750→                      value={contactForm.name}
+   751→                      onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+   752→                    />
+   753→                  </div>
+   754→                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+   755→                    <div>
+   756→                      <label className="text-sm font-medium mb-1 block">Email *</label>
+   757→                      <Input
+   758→                        type="email"
+   759→                        placeholder="your@email.com"
+   760→                        value={contactForm.email}
+   761→                        onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+   762→                      />
+   763→                    </div>
+   764→                    <div>
+   765→                      <label className="text-sm font-medium mb-1 block">Phone</label>
+   766→                      <Input
+   767→                        placeholder="+92 3XX XXXXXXX"
+   768→                        value={contactForm.phone}
+   769→                        onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
+   770→                      />
+   771→                    </div>
+   772→                  </div>
+   773→                  <div>
+   774→                    <label className="text-sm font-medium mb-1 block">Message *</label>
+   775→                    <Textarea
+   776→                      placeholder="How can we help you?"
+   777→                      rows={4}
+   778→                      value={contactForm.message}
+   779→                      onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+   780→                    />
+   781→                  </div>
+   782→                  <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleSubmitContact} disabled={contactLoading}>
+   783→                    {contactLoading ? 'Sending...' : <><Send className="w-4 h-4 mr-2" />Send Inquiry</>}
+   784→                  </Button>
+   785→                </div>
+   786→              </CardContent>
+   787→            </Card>
+   788→          </div>
+   789→        </section>
+   790→      </div>
+   791→    </div>
+   792→  );
+   793→}

@@ -1,0 +1,1063 @@
+     1→     1→import { PrismaClient } from '@prisma/client';
+     2→     2→import bcrypt from 'bcryptjs';
+     3→     3→
+     4→     4→const prisma = new PrismaClient();
+     5→     5→
+     6→     6→function makeImg(text: string) {
+     7→     7→  const encoded = encodeURIComponent(text);
+     8→     8→  return `https://placehold.co/600x400/1a1a2e/e0e0e0?text=${encoded}`;
+     9→     9→}
+    10→    10→
+    11→    11→async function main() {
+    12→    12→  console.log('🌱 Seeding Friends Motor database...');
+    13→    13→
+    14→    14→  // Clean existing data (order matters for foreign keys)
+    15→    15→  console.log('Cleaning existing data...');
+    16→    16→  const tables = [
+    17→    17→    'Transaction', 'Attendance', 'PayrollRecord', 'LeaveRequest',
+    18→    18→    'LoginLog', 'Notification', 'SupportTicket', 'Wishlist',
+    19→    19→    'VehicleReview', 'RentalBooking', 'PurchaseOrder', 'Inquiry',
+    20→    20→    'Shipment', 'NewsArticle', 'Testimonial', 'InsurancePartner',
+    21→    21→    'Branch', 'CompanySetting', 'EmployeeProfile', 'DealerProfile',
+    22→    22→    'CustomerProfile', 'Vehicle', 'User', 'Account', 'Session',
+    23→    23→  ];
+    24→    24→  for (const t of tables) {
+    25→    25→    try {
+    26→    26→      // @ts-expect-error dynamic table access
+    27→    27→      await prisma[t].deleteMany();
+    28→    28→    } catch {}
+    29→    29→  }
+    30→    30→
+    31→    31→  // ======== USERS ========
+    32→    32→  console.log('Creating users...');
+    33→    33→  const hashedPassword = await bcrypt.hash('password123', 12);
+    34→    34→
+    35→    35→  const admin = await prisma.user.create({
+    36→    36→    data: {
+    37→    37→      email: 'admin@friendsmotor.pk',
+    38→    38→      password: hashedPassword,
+    39→    39→      name: 'Ahmed Khan',
+    40→    40→      phone: '+92-300-1234567',
+    41→    41→      role: 'admin',
+    42→    42→      status: 'active',
+    43→    43→      emailVerified: new Date(),
+    44→    44→    },
+    45→    45→  });
+    46→    46→
+    47→    47→  const dealer = await prisma.user.create({
+    48→    48→    data: {
+    49→    49→      email: 'dealer@friendsmotor.pk',
+    50→    50→      password: hashedPassword,
+    51→    51→      name: 'Bilal Sheikh',
+    52→    52→      phone: '+92-321-9876543',
+    53→    53→      role: 'dealer',
+    54→    54→      status: 'active',
+    55→    55→      emailVerified: new Date(),
+    56→    56→    },
+    57→    57→  });
+    58→    58→
+    59→    59→  const employee = await prisma.user.create({
+    60→    60→    data: {
+    61→    61→      email: 'employee@friendsmotor.pk',
+    62→    62→      password: hashedPassword,
+    63→    63→      name: 'Usman Ali',
+    64→    64→      phone: '+92-333-5551234',
+    65→    65→      role: 'employee',
+    66→    66→      status: 'active',
+    67→    67→      emailVerified: new Date(),
+    68→    68→    },
+    69→    69→  });
+    70→    70→
+    71→    71→  const customer = await prisma.user.create({
+    72→    72→    data: {
+    73→    73→      email: 'customer@test.com',
+    74→    74→      password: hashedPassword,
+    75→    75→      name: 'Sara Ahmed',
+    76→    76→      phone: '+92-345-7778899',
+    77→    77→      role: 'customer',
+    78→    78→      status: 'active',
+    79→    79→      emailVerified: new Date(),
+    80→    80→    },
+    81→    81→  });
+    82→    82→
+    83→    83→  // Extra users for data richness
+    84→    84→  const customer2 = await prisma.user.create({
+    85→    85→    data: {
+    86→    86→      email: 'hassan@gmail.com',
+    87→    87→      password: hashedPassword,
+    88→    88→      name: 'Hassan Raza',
+    89→    89→      phone: '+92-312-1112233',
+    90→    90→      role: 'customer',
+    91→    91→      status: 'active',
+    92→    92→    },
+    93→    93→  });
+    94→    94→
+    95→    95→  const customer3 = await prisma.user.create({
+    96→    96→    data: {
+    97→    97→      email: 'fatima@yahoo.com',
+    98→    98→      password: hashedPassword,
+    99→    99→      name: 'Fatima Noor',
+   100→   100→      phone: '+92-321-4445566',
+   101→   101→      role: 'customer',
+   102→   102→      status: 'active',
+   103→   103→    },
+   104→   104→  });
+   105→   105→
+   106→   106→  // ======== PROFILES ========
+   107→   107→  console.log('Creating profiles...');
+   108→   108→
+   109→   109→  await prisma.customerProfile.create({
+   110→   110→    data: {
+   111→   111→      userId: customer.id,
+   112→   112→      cnic: '35202-1234567-1',
+   113→   113→      address: 'House 12, Block D, DHA Phase 6',
+   114→   114→      city: 'Karachi',
+   115→   115→      country: 'Pakistan',
+   116→   116→      occupation: 'Software Engineer',
+   117→   117→      kycVerified: true,
+   118→   118→      loyaltyPoints: 2500,
+   119→   119→      totalPurchases: 2,
+   120→   120→      totalRentals: 3,
+   121→   121→    },
+   122→   122→  });
+   123→   123→
+   124→   124→  await prisma.customerProfile.create({
+   125→   125→    data: {
+   126→   126→      userId: customer2.id,
+   127→   127→      city: 'Lahore',
+   128→   128→      country: 'Pakistan',
+   129→   129→      occupation: 'Business Owner',
+   130→   130→      kycVerified: true,
+   131→   131→      loyaltyPoints: 1200,
+   132→   132→      totalPurchases: 1,
+   133→   133→      totalRentals: 1,
+   134→   134→    },
+   135→   135→  });
+   136→   136→
+   137→   137→  await prisma.customerProfile.create({
+   138→   138→    data: {
+   139→   139→      userId: customer3.id,
+   140→   140→      city: 'Islamabad',
+   141→   141→      country: 'Pakistan',
+   142→   142→      occupation: 'Doctor',
+   143→   143→      kycVerified: false,
+   144→   144→      loyaltyPoints: 500,
+   145→   145→    },
+   146→   146→  });
+   147→   147→
+   148→   148→  const dealerProfile = await prisma.dealerProfile.create({
+   149→   149→    data: {
+   150→   150→      userId: dealer.id,
+   151→   151→      companyName: 'Sheikh Auto Gallery',
+   152→   152→      businessReg: 'BR-2024-7890',
+   153→   153→      taxNumber: 'NTN-1234567-8',
+   154→   154→      address: 'Plot 45, Khalid Bin Waleed Road',
+   155→   155→      city: 'Karachi',
+   156→   156→      country: 'Pakistan',
+   157→   157→      phone: '+92-321-9876543',
+   158→   158→      website: 'https://sheikhauto.pk',
+   159→   159→      commissionRate: 5.0,
+   160→   160→      totalSales: 28,
+   161→   161→      totalRevenue: 45000000,
+   162→   162→      rating: 4.7,
+   163→   163→      status: 'approved',
+   164→   164→    },
+   165→   165→  });
+   166→   166→
+   167→   167→  const employeeProfile = await prisma.employeeProfile.create({
+   168→   168→    data: {
+   169→   169→      userId: employee.id,
+   170→   170→      employeeId: 'FM-001',
+   171→   171→      department: 'sales',
+   172→   172→      position: 'Senior Sales Executive',
+   173→   173→      salary: 120000,
+   174→   174→      joiningDate: new Date('2022-03-15'),
+   175→   175→      status: 'active',
+   176→   176→      performanceScore: 87,
+   177→   177→      totalSales: 45,
+   178→   178→      commissionEarned: 580000,
+   179→   179→    },
+   180→   180→  });
+   181→   181→
+   182→   182→  // Extra employees
+   183→   183→  const emp2 = await prisma.user.create({
+   184→   184→    data: {
+   185→   185→      email: 'ali.hr@friendsmotor.pk',
+   186→   186→      password: hashedPassword,
+   187→   187→      name: 'Ali Hussain',
+   188→   188→      phone: '+92-334-6667788',
+   189→   189→      role: 'employee',
+   190→   190→      status: 'active',
+   191→   191→    },
+   192→   192→  });
+   193→   193→
+   194→   194→  const emp2Profile = await prisma.employeeProfile.create({
+   195→   195→    data: {
+   196→   196→      userId: emp2.id,
+   197→   197→      employeeId: 'FM-002',
+   198→   198→      department: 'hr',
+   199→   199→      position: 'HR Manager',
+   200→   200→      salary: 150000,
+   201→   201→      joiningDate: new Date('2021-06-01'),
+   202→   202→      status: 'active',
+   203→   203→      performanceScore: 92,
+   204→   204→      totalSales: 0,
+   205→   205→      commissionEarned: 0,
+   206→   206→    },
+   207→   207→  });
+   208→   208→
+   209→   209→  const emp3 = await prisma.user.create({
+   210→   210→    data: {
+   211→   211→      email: 'kiran.finance@friendsmotor.pk',
+   212→   212→      password: hashedPassword,
+   213→   213→      name: 'Kiran Fatima',
+   214→   214→      phone: '+92-301-9990011',
+   215→   215→      role: 'employee',
+   216→   216→      status: 'active',
+   217→   217→    },
+   218→   218→  });
+   219→   219→
+   220→   220→  const emp3Profile = await prisma.employeeProfile.create({
+   221→   221→    data: {
+   222→   222→      userId: emp3.id,
+   223→   223→      employeeId: 'FM-003',
+   224→   224→      department: 'finance',
+   225→   225→      position: 'Accounts Manager',
+   226→   226→      salary: 130000,
+   227→   227→      joiningDate: new Date('2022-01-10'),
+   228→   228→      status: 'active',
+   229→   229→      performanceScore: 90,
+   230→   230→      totalSales: 0,
+   231→   231→      commissionEarned: 0,
+   232→   232→    },
+   233→   233→  });
+   234→   234→
+   235→   235→  // ======== VEHICLES (35 vehicles) ========
+   236→   236→  console.log('Creating vehicles...');
+   237→   237→
+   238→   238→  const vehicleData = [
+   239→   239→    // NEW SEDANS
+   240→   240→    {
+   241→   241→      make: 'Toyota', model: 'Corolla', year: 2024, variant: 'XLi MT',
+   242→   242→      bodyType: 'sedan', category: 'new', condition: 'excellent',
+   243→   243→      transmission: 'manual', fuelType: 'petrol',
+   244→   244→      engine: '1.6L 4-Cylinder DOHC', engineCapacity: '1298cc',
+   245→   245→      color: 'White', interiorColor: 'Black',
+   246→   246→      vin: 'JTDBR32E460000001', registrationNo: 'KHI-ABC-1234', registrationCity: 'Karachi',
+   247→   247→      price: 5299000, isFeatured: true, isAvailable: true, isRentalAvailable: true,
+   248→   248→      rentalPriceDaily: 8000, rentalPriceWeekly: 48000, rentalPriceMonthly: 160000,
+   249→   249→      dealerId: dealerProfile.id, status: 'available',
+   250→   250→      images: JSON.stringify([makeImg('Toyota+Corolla+2024+White')]),
+   251→   251→      features: JSON.stringify(['Power Steering', 'AC', 'Power Windows', 'Central Locking', 'Airbags', 'ABS']),
+   252→   252→      specifications: JSON.stringify({ 'Horsepower': '121 hp', 'Torque': '153 Nm', 'Top Speed': '180 km/h', 'Fuel Tank': '42L', 'Mileage (City)': '12 km/L', 'Mileage (Highway)': '16 km/L' }),
+   253→   253→      description: 'Brand new Toyota Corolla XLi 2024 in pristine white. Zero meter, unregistered with complete factory warranty. Features the reliable 1.6L engine with excellent fuel economy.',
+   254→   254→      viewsCount: 342, inquiriesCount: 18,
+   255→   255→    },
+   256→   256→    {
+   257→   257→      make: 'Toyota', model: 'Corolla', year: 2024, variant: 'GLi CVT',
+   258→   258→      bodyType: 'sedan', category: 'new', condition: 'excellent',
+   259→   259→      transmission: 'cvt', fuelType: 'petrol',
+   260→   260→      engine: '1.6L 4-Cylinder DOHC', engineCapacity: '1298cc',
+   261→   261→      color: 'Silver', interiorColor: 'Beige',
+   262→   262→      vin: 'JTDBR32E460000002', registrationNo: 'LHE-DEF-5678', registrationCity: 'Lahore',
+   263→   263→      price: 5899000, isFeatured: true, isAvailable: true, isRentalAvailable: false,
+   264→   264→      dealerId: dealerProfile.id, status: 'available',
+   265→   265→      images: JSON.stringify([makeImg('Toyota+Corolla+GLi+2024+Silver')]),
+   266→   266→      features: JSON.stringify(['Power Steering', 'Climate Control', 'Cruise Control', 'Touchscreen', 'Rear Camera', 'Smart Key', 'Push Start', 'Airbags', 'ABS', 'VSC']),
+   267→   267→      specifications: JSON.stringify({ 'Horsepower': '121 hp', 'Torque': '153 Nm', 'Top Speed': '185 km/h', 'Fuel Tank': '42L', 'Mileage (City)': '13 km/L', 'Mileage (Highway)': '17 km/L' }),
+   268→   268→      description: 'Top-of-the-line Toyota Corolla GLi 2024 with CVT transmission. Silver metallic with beige interior. Loaded with modern features and safety technology.',
+   269→   269→      viewsCount: 567, inquiriesCount: 29,
+   270→   270→    },
+   271→   271→    {
+   272→   272→      make: 'Honda', model: 'Civic', year: 2024, variant: 'Oriel MT',
+   273→   273→      bodyType: 'sedan', category: 'new', condition: 'excellent',
+   274→   274→      transmission: 'manual', fuelType: 'petrol',
+   275→   275→      engine: '1.5L VTEC Turbo', engineCapacity: '1498cc',
+   276→   276→      color: 'Blue', interiorColor: 'Black',
+   277→   277→      vin: 'SHHFK8G04MU000003', registrationNo: 'ISB-GHI-9012', registrationCity: 'Islamabad',
+   278→   278→      price: 8499000, isFeatured: true, isAvailable: true, isRentalAvailable: true,
+   279→   279→      rentalPriceDaily: 12000, rentalPriceWeekly: 72000, rentalPriceMonthly: 240000,
+   280→   280→      dealerId: dealerProfile.id, status: 'available',
+   281→   281→      images: JSON.stringify([makeImg('Honda+Civic+2024+Blue')]),
+   282→   282→      features: JSON.stringify(['Turbo Engine', 'Sport Mode', 'LaneWatch Camera', 'Push Button Start', 'Dual Zone AC', 'Alloy Wheels', 'LED Headlights', 'Moonroof', 'Honda Sensing']),
+   283→   283→      specifications: JSON.stringify({ 'Horsepower': '174 hp', 'Torque': '240 Nm', 'Top Speed': '200 km/h', 'Fuel Tank': '47L', 'Mileage (City)': '11 km/L', 'Mileage (Highway)': '15 km/L' }),
+   284→   284→      description: 'The all-new Honda Civic 2024 Oriel with the legendary 1.5L VTEC Turbo engine. A perfect blend of performance, luxury, and safety. Rally Blue with premium black interior.',
+   285→   285→      viewsCount: 891, inquiriesCount: 42,
+   286→   286→    },
+   287→   287→    {
+   288→   288→      make: 'Honda', model: 'City', year: 2024, variant: '1.5L Aspire',
+   289→   289→      bodyType: 'sedan', category: 'new', condition: 'excellent',
+   290→   290→      transmission: 'cvt', fuelType: 'petrol',
+   291→   291→      engine: '1.5L i-VTEC', engineCapacity: '1498cc',
+   292→   292→      color: 'Red', interiorColor: 'Black',
+   293→   293→      vin: 'SHHFK6G08NU000004', registrationNo: 'KHI-JKL-3456', registrationCity: 'Karachi',
+   294→   294→      price: 4899000, isFeatured: false, isAvailable: true, isRentalAvailable: false,
+   295→   295→      dealerId: dealerProfile.id, status: 'available',
+   296→   296→      images: JSON.stringify([makeImg('Honda+City+2024+Red')]),
+   297→   297→      features: JSON.stringify(['i-VTEC Engine', 'Paddle Shifters', 'Touchscreen Display', 'Rear Camera', 'Push Start', 'LED Tail Lights', 'Alloy Wheels']),
+   298→   298→      specifications: JSON.stringify({ 'Horsepower': '119 hp', 'Torque': '145 Nm', 'Top Speed': '190 km/h', 'Fuel Tank': '40L', 'Mileage (City)': '14 km/L', 'Mileage (Highway)': '18 km/L' }),
+   299→   299→      description: 'Honda City Aspire 1.5L 2024 in Radiant Red. The most fuel-efficient sedan in its class with premium features and Honda reliability.',
+   300→   300→      viewsCount: 234, inquiriesCount: 15,
+   301→   301→    },
+   302→   302→    // USED SEDANS
+   303→   303→    {
+   304→   304→      make: 'Toyota', model: 'Corolla', year: 2021, variant: 'Altis Grande 1.8 CVT',
+   305→   305→      bodyType: 'sedan', category: 'used', condition: 'excellent',
+   306→   306→      transmission: 'cvt', fuelType: 'petrol',
+   307→   307→      engine: '1.8L 2ZR-FAE', engineCapacity: '1798cc',
+   308→   308→      color: 'Black', interiorColor: 'Beige',
+   309→   309→      vin: 'JTDBR32E470000005', registrationNo: 'KHI-MNO-7890', registrationCity: 'Karachi',
+   310→   310→      price: 6200000, isFeatured: true, isAvailable: true, isRentalAvailable: true,
+   311→   311→      rentalPriceDaily: 7000, rentalPriceWeekly: 42000,
+   312→   312→      mileage: 28000, dealerId: dealerProfile.id, status: 'available',
+   313→   313→      images: JSON.stringify([makeImg('Toyota+Corolla+Altis+2021+Black')]),
+   314→   314→      features: JSON.stringify(['Leather Seats', 'Sunroof', 'Navigation', 'JBL Sound System', 'Smart Entry', 'LED Headlights', 'Fog Lights', 'Rear Spoiler']),
+   315→   315→      specifications: JSON.stringify({ 'Horsepower': '138 hp', 'Torque': '173 Nm', 'Top Speed': '195 km/h', 'Fuel Tank': '55L', 'Mileage (City)': '11 km/L', 'Mileage (Highway)': '15 km/L' }),
+   316→   316→      description: 'Well-maintained 2021 Corolla Altis Grande in Midnight Black. Single owner, complete service history, all original paint. Comes with sunroof and premium JBL audio.',
+   317→   317→      viewsCount: 456, inquiriesCount: 22,
+   318→   318→    },
+   319→   319→    {
+   320→   320→      make: 'Suzuki', model: 'Alto', year: 2023, variant: 'VXR',
+   321→   321→      bodyType: 'hatchback', category: 'new', condition: 'excellent',
+   322→   322→      transmission: 'manual', fuelType: 'petrol',
+   323→   323→      engine: '660cc R06A', engineCapacity: '660cc',
+   324→   324→      color: 'White', interiorColor: 'Black',
+   325→   325→      vin: 'TSMAZC11S0000006', registrationNo: 'LHE-PQR-1234', registrationCity: 'Lahore',
+   326→   326→      price: 2299000, isFeatured: false, isAvailable: true, isRentalAvailable: false,
+   327→   327→      status: 'available',
+   328→   328→      images: JSON.stringify([makeImg('Suzuki+Alto+2023+White')]),
+   329→   329→      features: JSON.stringify(['AC', 'Power Steering', 'Airbags', 'ABS', 'Speaker System']),
+   330→   330→      specifications: JSON.stringify({ 'Horsepower': '39 hp', 'Torque': '56 Nm', 'Top Speed': '130 km/h', 'Fuel Tank': '27L', 'Mileage (City)': '18 km/L', 'Mileage (Highway)': '24 km/L' }),
+   331→   331→      description: 'The most economical car in Pakistan. Brand new Suzuki Alto VXR 2023, perfect for city driving. Zero meter with company warranty.',
+   332→   332→      viewsCount: 178, inquiriesCount: 9,
+   333→   333→    },
+   334→   334→    {
+   335→   335→      make: 'Suzuki', model: 'Cultus', year: 2023, variant: 'VXR',
+   336→   336→      bodyType: 'hatchback', category: 'new', condition: 'excellent',
+   337→   337→      transmission: 'manual', fuelType: 'petrol',
+   338→   338→      engine: '1.0L K10B', engineCapacity: '998cc',
+   339→   339→      color: 'Silver', interiorColor: 'Black',
+   340→   340→      vin: 'TSMAZC22S0000007', registrationNo: 'KHI-STU-5678', registrationCity: 'Karachi',
+   341→   341→      price: 3199000, isFeatured: false, isAvailable: true, isRentalAvailable: true,
+   342→   342→      rentalPriceDaily: 4000, rentalPriceWeekly: 24000,
+   343→   343→      status: 'available',
+   344→   344→      images: JSON.stringify([makeImg('Suzuki+Cultus+2023+Silver')]),
+   345→   345→      features: JSON.stringify(['AC', 'Power Steering', 'Power Windows', 'Central Locking', 'Airbags']),
+   346→   346→      specifications: JSON.stringify({ 'Horsepower': '67 hp', 'Torque': '90 Nm', 'Top Speed': '155 km/h', 'Fuel Tank': '35L', 'Mileage (City)': '16 km/L', 'Mileage (Highway)': '21 km/L' }),
+   347→   347→      description: 'Suzuki Cultus VXR 2023 in Silver. A great family hatchback with spacious interior and excellent fuel economy.',
+   348→   348→      viewsCount: 145, inquiriesCount: 8,
+   349→   349→    },
+   350→   350→    // LUXURY
+   351→   351→    {
+   352→   352→      make: 'Mercedes-Benz', model: 'C-Class', year: 2023, variant: 'C200 AMG Line',
+   353→   353→      bodyType: 'sedan', category: 'luxury', condition: 'excellent',
+   354→   354→      transmission: 'automatic', fuelType: 'petrol',
+   355→   355→      engine: '2.0L Turbo M264', engineCapacity: '1991cc',
+   356→   356→      color: 'Obsidian Black', interiorColor: 'Macchiato Beige',
+   357→   357→      vin: 'W1KZF8DB1RA000008', registrationNo: 'KHI-VWX-9012', registrationCity: 'Karachi',
+   358→   358→      price: 28000000, isFeatured: true, isAvailable: true, isRentalAvailable: true,
+   359→   359→      rentalPriceDaily: 35000, rentalPriceWeekly: 210000, rentalPriceMonthly: 600000,
+   360→   360→      dealerId: dealerProfile.id, status: 'available',
+   361→   361→      images: JSON.stringify([makeImg('Mercedes+C200+2023+Black')]),
+   362→   362→      features: JSON.stringify(['AMG Line Package', 'MBUX Infotainment', 'Burmester Sound', '360 Camera', 'Heated Seats', 'Ambient Lighting', 'Digital Cockpit', 'Panoramic Sunroof', 'Active Braking']),
+   363→   363→      specifications: JSON.stringify({ 'Horsepower': '258 hp', 'Torque': '370 Nm', 'Top Speed': '250 km/h', 'Fuel Tank': '66L', '0-100 km/h': '6.6s', 'Mileage (City)': '9 km/L', 'Mileage (Highway)': '14 km/L' }),
+   364→   364→      description: 'Mercedes C200 AMG Line 2023 in Obsidian Black. Full option with MBUX, Burmester surround sound, and panoramic sunroof. A statement of luxury and performance.',
+   365→   365→      viewsCount: 1234, inquiriesCount: 56,
+   366→   366→    },
+   367→   367→    {
+   368→   368→      make: 'BMW', model: '3 Series', year: 2022, variant: '320i M Sport',
+   369→   369→      bodyType: 'sedan', category: 'luxury', condition: 'excellent',
+   370→   370→      transmission: 'automatic', fuelType: 'petrol',
+   371→   371→      engine: '2.0L TwinPower Turbo', engineCapacity: '1998cc',
+   372→   372→      color: 'Mineral White', interiorColor: 'Cognac',
+   373→   373→      vin: 'WBA8E9G51NA000009', registrationNo: 'LHE-YZA-3456', registrationCity: 'Lahore',
+   374→   374→      price: 26500000, isFeatured: true, isAvailable: true, isRentalAvailable: true,
+   375→   375→      rentalPriceDaily: 30000, rentalPriceWeekly: 180000,
+   376→   376→      mileage: 15000, dealerId: dealerProfile.id, status: 'available',
+   377→   377→      images: JSON.stringify([makeImg('BMW+320i+M+Sport+2022+White')]),
+   378→   378→      features: JSON.stringify(['M Sport Package', 'iDrive 8', 'Harman Kardon', 'Head-Up Display', 'M Sport Steering', 'Adaptive M Suspension', 'M Sport Brakes', 'Parking Assistant']),
+   379→   379→      specifications: JSON.stringify({ 'Horsepower': '258 hp', 'Torque': '400 Nm', 'Top Speed': '250 km/h', 'Fuel Tank': '59L', '0-100 km/h': '6.2s', 'Mileage (City)': '10 km/L', 'Mileage (Highway):': '15 km/L' }),
+   380→   380→      description: 'BMW 320i M Sport 2022 in Mineral White. An absolute head-turner with the M Sport package. Low mileage, single owner, full BMW service history.',
+   381→   381→      viewsCount: 987, inquiriesCount: 44,
+   382→   382→    },
+   383→   383→    {
+   384→   384→      make: 'Toyota', model: 'Land Cruiser', year: 2023, variant: 'V8 ZX',
+   385→   385→      bodyType: 'suv', category: 'luxury', condition: 'excellent',
+   386→   386→      transmission: 'automatic', fuelType: 'diesel',
+   387→   387→      engine: '4.0L V6 1VD-FTV', engineCapacity: '3956cc',
+   388→   388→      color: 'Super White', interiorColor: 'Black',
+   389→   389→      vin: 'JTEBU9FJ2000010', registrationNo: 'KHI-BCD-7890', registrationCity: 'Karachi',
+   390→   390→      price: 78000000, isFeatured: true, isAvailable: true, isRentalAvailable: true,
+   391→   391→      rentalPriceDaily: 50000, rentalPriceWeekly: 300000, rentalPriceMonthly: 900000,
+   392→   392→      dealerId: dealerProfile.id, status: 'available',
+   393→   393→      images: JSON.stringify([makeImg('Toyota+Land+Cruiser+V8+2023')]),
+   394→   394→      features: JSON.stringify(['4WD', 'KDSS Suspension', 'Multi-Terrain Monitor', 'Crawl Control', 'JBL Audio', '4-Zone Climate', 'Electric Seats', 'Cool Box', 'Rear Entertainment']),
+   395→   395→      specifications: JSON.stringify({ 'Horsepower': '278 hp', 'Torque': '650 Nm', 'Top Speed': '220 km/h', 'Fuel Tank': '93L', 'Mileage (City)': '7 km/L', 'Mileage (Highway)': '10 km/L' }),
+   396→   396→      description: 'The king of Pakistani roads. Toyota Land Cruiser V8 ZX 2023 in Super White. Full option with every luxury feature imaginable.',
+   397→   397→      viewsCount: 2456, inquiriesCount: 78,
+   398→   398→    },
+   399→   399→    // SUVS
+   400→   400→    {
+   401→   401→      make: 'Hyundai', model: 'Tucson', year: 2024, variant: 'GLS FWD',
+   402→   402→      bodyType: 'suv', category: 'new', condition: 'excellent',
+   403→   403→      transmission: 'automatic', fuelType: 'petrol',
+   404→   404→      engine: '2.0L Nu MPi', engineCapacity: '1999cc',
+   405→   405→      color: 'Amazon Gray', interiorColor: 'Black',
+   406→   406→      vin: 'TMAHY81FSK0011', registrationNo: 'ISB-EFG-1234', registrationCity: 'Islamabad',
+   407→   407→      price: 9699000, isFeatured: true, isAvailable: true, isRentalAvailable: true,
+   408→   408→      rentalPriceDaily: 10000, rentalPriceWeekly: 60000,
+   409→   409→      status: 'available',
+   410→   410→      images: JSON.stringify([makeImg('Hyundai+Tucson+2024+Gray')]),
+   411→   411→      features: JSON.stringify(['Panoramic Sunroof', '10.25-inch Touchscreen', 'Apple CarPlay', 'Android Auto', 'LED Headlights', 'Smart Key', 'Bluelink Connected']),
+   412→   412→      specifications: JSON.stringify({ 'Horsepower': '156 hp', 'Torque': '192 Nm', 'Top Speed': '190 km/h', 'Fuel Tank': '62L', 'Mileage (City)': '10 km/L', 'Mileage (Highway):': '14 km/L' }),
+   413→   413→      description: 'Hyundai Tucson GLS 2024 in stunning Amazon Gray. A modern SUV with cutting-edge technology, panoramic sunroof, and sophisticated design.',
+   414→   414→      viewsCount: 678, inquiriesCount: 31,
+   415→   415→    },
+   416→   416→    {
+   417→   417→      make: 'Kia', model: 'Sportage', year: 2024, variant: 'Alpha',
+   418→   418→      bodyType: 'suv', category: 'new', condition: 'excellent',
+   419→   419→      transmission: 'automatic', fuelType: 'petrol',
+   420→   420→      engine: '2.0L Nu MPi', engineCapacity: '1999cc',
+   421→   421→      color: 'Gravity Gold', interiorColor: 'Black',
+   422→   422→      vin: 'KNAKM81F2R0012', registrationNo: 'KHI-HIJ-5678', registrationCity: 'Karachi',
+   423→   423→      price: 9299000, isFeatured: true, isAvailable: true, isRentalAvailable: false,
+   424→   424→      status: 'available',
+   425→   425→      images: JSON.stringify([makeImg('Kia+Sportage+2024+Gold')]),
+   426→   426→      features: JSON.stringify(['Dual Panoramic Display', 'Wireless Charging', 'Ventilated Seats', '360 Camera', 'Smart Cruise Control', 'Blind Spot Monitor']),
+   427→   427→      specifications: JSON.stringify({ 'Horsepower': '156 hp', 'Torque': '192 Nm', 'Top Speed': '190 km/h', 'Fuel Tank': '62L', 'Mileage (City)': '10 km/L', 'Mileage (Highway)': '14 km/L' }),
+   428→   428→      description: 'Kia Sportage Alpha 2024 in Gravity Gold. Bold design meets cutting-edge technology. Features dual panoramic displays and advanced ADAS.',
+   429→   429→      viewsCount: 534, inquiriesCount: 25,
+   430→   430→    },
+   431→   431→    {
+   432→   432→      make: 'Toyota', model: 'Yaris', year: 2024, variant: 'ATIV X 1.5',
+   433→   433→      bodyType: 'sedan', category: 'new', condition: 'excellent',
+   434→   434→      transmission: 'cvt', fuelType: 'petrol',
+   435→   435→      engine: '1.5L 1NR-FE', engineCapacity: '1496cc',
+   436→   436→      color: 'Gray', interiorColor: 'Black',
+   437→   437→      vin: 'NHP130R0AG0013', registrationNo: 'LHE-KLM-9012', registrationCity: 'Lahore',
+   438→   438→      price: 5199000, isFeatured: false, isAvailable: true, isRentalAvailable: true,
+   439→   439→      rentalPriceDaily: 6000, rentalPriceWeekly: 36000,
+   440→   440→      status: 'available',
+   441→   441→      images: JSON.stringify([makeImg('Toyota+Yaris+2024+Gray')]),
+   442→   442→      features: JSON.stringify(['Toyota Safety Sense', 'Pre-Collision System', 'Lane Departure Alert', 'Auto High Beams', '7 Airbags', 'Touchscreen', 'Rear Camera']),
+   443→   443→      specifications: JSON.stringify({ 'Horsepower': '107 hp', 'Torque': '140 Nm', 'Top Speed': '180 km/h', 'Fuel Tank': '42L', 'Mileage (City)': '14 km/L', 'Mileage (Highway)': '18 km/L' }),
+   444→   444→      description: 'Toyota Yaris ATIV X 1.5 2024 in Metallic Gray. Packed with Toyota Safety Sense and 7 airbags. The safest sedan in its segment.',
+   445→   445→      viewsCount: 321, inquiriesCount: 16,
+   446→   446→    },
+   447→   447→    // IMPORTED
+   448→   448→    {
+   449→   449→      make: 'Toyota', model: 'Corolla', year: 2023, variant: 'Fielder Hybrid 1.8',
+   450→   450→      bodyType: 'wagon', category: 'imported', condition: 'excellent',
+   451→   451→      transmission: 'cvt', fuelType: 'hybrid',
+   452→   452→      engine: '1.8L 2ZR-FXE Hybrid', engineCapacity: '1798cc',
+   453→   453→      color: 'White Pearl', interiorColor: 'Gray',
+   454→   454→      vin: 'NDE174W0BH0014', registrationNo: 'KHI-NOP-3456', registrationCity: 'Karachi',
+   455→   455→      price: 7500000, isFeatured: true, isAvailable: true, isRentalAvailable: false,
+   456→   456→      dealerId: dealerProfile.id, status: 'available',
+   457→   457→      images: JSON.stringify([makeImg('Toyota+Fielder+Hybrid+2023')]),
+   458→   458→      features: JSON.stringify(['Hybrid Synergy Drive', 'Eco Mode', 'EV Mode', 'LED Headlights', 'SFTDA', 'Smart Key', 'Push Start', 'Toyota Safety Sense', 'Adaptive Cruise']),
+   459→   459→      specifications: JSON.stringify({ 'Horsepower': '98 hp (engine) + 72 hp (motor)', 'Torque': '142 Nm + 163 Nm', 'Top Speed': '180 km/h', 'Fuel Tank': '50L', 'Mileage (City)': '22 km/L', 'Mileage (Highway)': '28 km/L' }),
+   460→   460→      description: 'Japanese imported Toyota Corolla Fielder Hybrid 2023. Grade X with Toyota Safety Sense. Incredible fuel economy of 22-28 km/L. Fully documented and customs cleared.',
+   461→   461→      viewsCount: 765, inquiriesCount: 35,
+   462→   462→    },
+   463→   463→    {
+   464→   464→      make: 'Honda', model: 'Vezel', year: 2023, variant: 'Hybrid Z',
+   465→   465→      bodyType: 'suv', category: 'imported', condition: 'excellent',
+   466→   466→      transmission: 'cvt', fuelType: 'hybrid',
+   467→   467→      engine: '1.5L LEB-H5 Hybrid', engineCapacity: '1496cc',
+   468→   468→      color: 'Platinum White', interiorColor: 'Black',
+   469→   469→      vin: 'RU4H400001KH0015', registrationNo: 'ISB-QRS-7890', registrationCity: 'Islamabad',
+   470→   470→      price: 9800000, isFeatured: true, isAvailable: true, isRentalAvailable: true,
+   471→   471→      rentalPriceDaily: 15000, rentalPriceWeekly: 90000,
+   472→   472→      dealerId: dealerProfile.id, status: 'available',
+   473→   473→      images: JSON.stringify([makeImg('Honda+Vezel+Hybrid+2023')]),
+   474→   474→      features: JSON.stringify(['Honda Sensing Suite', 'Electric Parking Brake', 'Auto Brake Hold', 'Lane Keep Assist', 'Adaptive Cruise', 'Collision Mitigation', 'Sensing Camera']),
+   475→   475→      specifications: JSON.stringify({ 'Horsepower': '152 hp (combined)', 'Torque': '315 Nm', 'Top Speed': '175 km/h', 'Fuel Tank': '40L', 'Mileage (City)': '20 km/L', 'Mileage (Highway)': '26 km/L' }),
+   476→   476→      description: 'Honda Vezel Hybrid Z 2023, imported from Japan. Premium crossover with Honda Sensing safety suite. Excellent fuel economy and low mileage.',
+   477→   477→      viewsCount: 890, inquiriesCount: 40,
+   478→   478→    },
+   479→   479→    {
+   480→   480→      make: 'Toyota', model: 'Aqua', year: 2022, variant: 'G',
+   481→   481→      bodyType: 'hatchback', category: 'imported', condition: 'good',
+   482→   482→      transmission: 'cvt', fuelType: 'hybrid',
+   483→   483→      engine: '1.5L 1NZ-FXE Hybrid', engineCapacity: '1496cc',
+   484→   484→      color: 'Light Blue', interiorColor: 'Gray',
+   485→   485→      vin: 'NHP110R05H0016', registrationNo: 'KHI-TUV-1234', registrationCity: 'Karachi',
+   486→   486→      price: 4500000, isFeatured: false, isAvailable: true, isRentalAvailable: false,
+   487→   487→      mileage: 35000, dealerId: dealerProfile.id, status: 'available',
+   488→   488→      images: JSON.stringify([makeImg('Toyota+Aqua+2022+Blue')]),
+   489→   489→      features: JSON.stringify(['Hybrid System', 'Eco/Power Mode', 'LED Tail Lights', 'Push Start', 'Keyless Entry', 'Display Audio', 'Rear Camera']),
+   490→   490→      specifications: JSON.stringify({ 'Horsepower': '74 hp + 61 hp (motor)', 'Torque': '111 Nm', 'Top Speed': '160 km/h', 'Fuel Tank': '36L', 'Mileage (City)': '25 km/L', 'Mileage (Highway)': '32 km/L' }),
+   491→   491→      description: 'Toyota Aqua G 2022 from Japan. The ultimate hybrid hatchback with 25+ km/L fuel economy. Very economical for daily city commute.',
+   492→   492→      viewsCount: 432, inquiriesCount: 20,
+   493→   493→    },
+   494→   494→    // MORE USED CARS
+   495→   495→    {
+   496→   496→      make: 'Suzuki', model: 'Swift', year: 2022, variant: 'GLX',
+   497→   497→      bodyType: 'hatchback', category: 'used', condition: 'good',
+   498→   498→      transmission: 'automatic', fuelType: 'petrol',
+   499→   499→      engine: '1.2L K12M', engineCapacity: '1197cc',
+   500→   500→      color: 'Red', interiorColor: 'Black',
+   501→   501→      vin: 'TSMMAB71S00017', registrationNo: 'LHE-WXY-5678', registrationCity: 'Lahore',
+   502→   502→      price: 3600000, isFeatured: false, isAvailable: true, isRentalAvailable: true,
+   503→   503→      rentalPriceDaily: 3500, rentalPriceWeekly: 21000,
+   504→   504→      mileage: 22000, status: 'available',
+   505→   505→      images: JSON.stringify([makeImg('Suzuki+Swift+2022+Red')]),
+   506→   506→      features: JSON.stringify(['Automatic Transmission', 'AC', 'Power Steering', 'Power Windows', 'Central Locking', 'Airbags', 'ABS']),
+   507→   507→      specifications: JSON.stringify({ 'Horsepower': '83 hp', 'Torque': '113 Nm', 'Top Speed': '165 km/h', 'Fuel Tank': '37L', 'Mileage (City)': '14 km/L', 'Mileage (Highway)': '18 km/L' }),
+   508→   508→      description: 'Suzuki Swift GLX 2022 in Radiant Red. Sporty hatchback with automatic transmission. Low mileage, well maintained by single owner.',
+   509→   509→      viewsCount: 267, inquiriesCount: 13,
+   510→   510→    },
+   511→   511→    {
+   512→   512→      make: 'Toyota', model: 'Hilux', year: 2023, variant: 'Revo V 4x4 AT',
+   513→   513→      bodyType: 'pickup', category: 'new', condition: 'excellent',
+   514→   514→      transmission: 'automatic', fuelType: 'diesel',
+   515→   515→      engine: '2.8L 1GD-FTV', engineCapacity: '2755cc',
+   516→   516→      color: 'Super White', interiorColor: 'Black',
+   517→   517→      vin: 'MR0T29E900P0018', registrationNo: 'ISB-ZAB-9012', registrationCity: 'Islamabad',
+   518→   518→      price: 12499000, isFeatured: true, isAvailable: true, isRentalAvailable: true,
+   519→   519→      rentalPriceDaily: 15000, rentalPriceWeekly: 90000,
+   520→   520→      status: 'available',
+   521→   521→      images: JSON.stringify([makeImg('Toyota+Hilux+Revo+2023')]),
+   522→   522→      features: JSON.stringify(['4WD', 'Limited Slip Differential', 'Downhill Assist', 'Multi-Info Display', 'Cruise Control', 'Toyota Safety Sense', '7 Airbags']),
+   523→   523→      specifications: JSON.stringify({ 'Horsepower': '204 hp', 'Torque': '500 Nm', 'Top Speed': '180 km/h', 'Fuel Tank': '80L', 'Mileage (City)': '8 km/L', 'Mileage (Highway)': '12 km/L' }),
+   524→   524→      description: 'The indestructible Toyota Hilux Revo V 4x4 2023. Perfect for off-road adventures and heavy-duty work. 2.8L diesel engine with 500Nm torque.',
+   525→   525→      viewsCount: 567, inquiriesCount: 28,
+   526→   526→    },
+   527→   527→    {
+   528→   528→      make: 'Suzuki', model: 'Bolan', year: 2023, variant: 'Cargo VX',
+   529→   529→      bodyType: 'van', category: 'new', condition: 'excellent',
+   530→   530→      transmission: 'manual', fuelType: 'petrol',
+   531→   531→      engine: '796cc F8B', engineCapacity: '796cc',
+   532→   532→      color: 'White', interiorColor: 'Gray',
+   533→   533→      vin: 'TSMMBB71S00019', registrationNo: 'KHI-CDE-3456', registrationCity: 'Karachi',
+   534→   534→      price: 1750000, isFeatured: false, isAvailable: true, isRentalAvailable: false,
+   535→   535→      status: 'available',
+   536→   536→      images: JSON.stringify([makeImg('Suzuki+Bolan+2023')]),
+   537→   537→      features: JSON.stringify(['High Roof', 'Side Windows', 'AC', 'Cargo Barrier']),
+   538→   538→      specifications: JSON.stringify({ 'Horsepower': '37 hp', 'Torque': '59 Nm', 'Top Speed': '100 km/h', 'Fuel Tank': '36L', 'Payload': '750 kg' }),
+   539→   539→      description: 'Suzuki Bolan Cargo 2023. The most popular commercial van in Pakistan. Ideal for small businesses and cargo transport.',
+   540→   540→      viewsCount: 89, inquiriesCount: 5,
+   541→   541→    },
+   542→   542→    {
+   543→   543→      make: 'Honda', model: 'BR-V', year: 2023, variant: 'S MT',
+   544→   544→      bodyType: 'mpv', category: 'new', condition: 'excellent',
+   545→   545→      transmission: 'manual', fuelType: 'petrol',
+   546→   546→      engine: '1.5L L15Z1', engineCapacity: '1498cc',
+   547→   547→      color: 'Lunar Silver', interiorColor: 'Black',
+   548→   548→      vin: 'SHHFK7G05NU0020', registrationNo: 'LHE-FGH-7890', registrationCity: 'Lahore',
+   549→   549→      price: 4299000, isFeatured: false, isAvailable: true, isRentalAvailable: true,
+   550→   550→      rentalPriceDaily: 5000, rentalPriceWeekly: 30000,
+   551→   551→      status: 'available',
+   552→   552→      images: JSON.stringify([makeImg('Honda+BR-V+2023')]),
+   553→   553→      features: JSON.stringify(['7-Seater', 'Touchscreen Display', 'Rear Camera', 'Fog Lights', 'Rear Wiper', 'Roof Rails']),
+   554→   554→      specifications: JSON.stringify({ 'Horsepower': '119 hp', 'Torque': '145 Nm', 'Top Speed': '170 km/h', 'Fuel Tank': '42L', 'Mileage (City)': '12 km/L', 'Mileage (Highway)': '16 km/L' }),
+   555→   555→      description: 'Honda BR-V S 2023 in Lunar Silver. A spacious 7-seater MPV perfect for families. Honda reliability with 3 rows of seating.',
+   556→   556→      viewsCount: 198, inquiriesCount: 11,
+   557→   557→    },
+   558→   558→    // More used/variety
+   559→   559→    {
+   560→   560→      make: 'Toyota', model: 'Corolla', year: 2020, variant: 'XLI 1.3',
+   561→   561→      bodyType: 'sedan', category: 'used', condition: 'good',
+   562→   562→      transmission: 'automatic', fuelType: 'petrol',
+   563→   563→      engine: '1.3L 1NR-FE', engineCapacity: '1329cc',
+   564→   564→      color: 'White', interiorColor: 'Gray',
+   565→   565→      vin: 'JTDBR32E4800021', registrationNo: 'KHI-IJK-1234', registrationCity: 'Karachi',
+   566→   566→      price: 4800000, isFeatured: false, isAvailable: true, isRentalAvailable: false,
+   567→   567→      mileage: 45000, status: 'available',
+   568→   568→      images: JSON.stringify([makeImg('Toyota+Corolla+2020+XLI')]),
+   569→   569→      features: JSON.stringify(['AC', 'Power Steering', 'Power Windows', 'Central Locking', 'Airbags', 'ABS']),
+   570→   570→      specifications: JSON.stringify({ 'Horsepower': '99 hp', 'Torque': '128 Nm', 'Top Speed': '180 km/h', 'Fuel Tank': '42L', 'Mileage (City)': '13 km/L', 'Mileage (Highway)': '17 km/L' }),
+   571→   571→      description: 'Toyota Corolla XLI 2020 in White. A reliable daily driver with moderate mileage. Well maintained with original parts.',
+   572→   572→      viewsCount: 345, inquiriesCount: 17,
+   573→   573→    },
+   574→   574→    {
+   575→   575→      make: 'Daihatsu', model: 'Mira', year: 2021, variant: 'e:S X',
+   576→   576→      bodyType: 'hatchback', category: 'imported', condition: 'excellent',
+   577→   577→      transmission: 'cvt', fuelType: 'petrol',
+   578→   578→      engine: '660cc KF', engineCapacity: '660cc',
+   579→   579→      color: 'Orange', interiorColor: 'Black',
+   580→   580→      vin: 'MRAAZS71FJ0022', registrationNo: 'KHI-LMN-5678', registrationCity: 'Karachi',
+   581→   581→      price: 3200000, isFeatured: false, isAvailable: true, isRentalAvailable: false,
+   582→   582→      mileage: 12000, dealerId: dealerProfile.id, status: 'available',
+   583→   583→      images: JSON.stringify([makeImg('Daihatsu+Mira+2021+Orange')]),
+   584→   584→      features: JSON.stringify(['Eco IDLE', 'LED Package', 'Smart Key', 'Push Start', 'Display Audio', 'Rear Camera']),
+   585→   585→      specifications: JSON.stringify({ 'Horsepower': '52 hp', 'Torque': '60 Nm', 'Top Speed': '140 km/h', 'Fuel Tank': '30L', 'Mileage (City)': '22 km/L', 'Mileage (Highway)': '28 km/L' }),
+   586→   586→      description: 'Daihatsu Mira e:S X 2021 imported from Japan. Ultra-fuel-efficient 660cc Kei car. Very low mileage, excellent condition.',
+   587→   587→      viewsCount: 312, inquiriesCount: 15,
+   588→   588→    },
+   589→   589→    {
+   590→   590→      make: 'Toyota', model: 'Fortuner', year: 2023, variant: 'Sigma 4 4x2 AT',
+   591→   591→      bodyType: 'suv', category: 'new', condition: 'excellent',
+   592→   592→      transmission: 'automatic', fuelType: 'diesel',
+   593→   593→      engine: '2.8L 1GD-FTV', engineCapacity: '2755cc',
+   594→   594→      color: 'Attitude Black', interiorColor: 'Black',
+   595→   595→      vin: 'MR0BZ39G30023', registrationNo: 'ISB-OPQ-9012', registrationCity: 'Islamabad',
+   596→   596→      price: 13999000, isFeatured: true, isAvailable: true, isRentalAvailable: true,
+   597→   597→      rentalPriceDaily: 20000, rentalPriceWeekly: 120000, rentalPriceMonthly: 350000,
+   598→   598→      status: 'available',
+   599→   599→      images: JSON.stringify([makeImg('Toyota+Fortuner+2023+Black')]),
+   600→   600→      features: JSON.stringify(['RWD', 'KDSS', 'Multi-Terrain Select', 'Toyota Safety Sense', '9-inch Touchscreen', 'JBL Audio', 'Wireless Charger']),
+   601→   601→      specifications: JSON.stringify({ 'Horsepower': '204 hp', 'Torque': '500 Nm', 'Top Speed': '200 km/h', 'Fuel Tank': '80L', 'Mileage (City)': '9 km/L', 'Mileage (Highway)': '13 km/L' }),
+   602→   602→      description: 'Toyota Fortuner Sigma 4 2023 in Attitude Black. A premium SUV that commands respect on every road. Toyota Safety Sense included.',
+   603→   603→      viewsCount: 756, inquiriesCount: 33,
+   604→   604→    },
+   605→   605→    {
+   606→   606→      make: 'Honda', model: 'HR-V', year: 2024, variant: 'VTi',
+   607→   607→      bodyType: 'suv', category: 'new', condition: 'excellent',
+   608→   608→      transmission: 'cvt', fuelType: 'petrol',
+   609→   609→      engine: '1.5L L15Z1', engineCapacity: '1498cc',
+   610→   610→      color: 'Platinum White', interiorColor: 'Black',
+   611→   611→      vin: '2HKRW2H50RH0024', registrationNo: 'KHI-RST-3456', registrationCity: 'Karachi',
+   612→   612→      price: 8499000, isFeatured: false, isAvailable: true, isRentalAvailable: false,
+   613→   613→      status: 'available',
+   614→   614→      images: JSON.stringify([makeImg('Honda+HR-V+2024+White')]),
+   615→   615→      features: JSON.stringify(['Honda Sensing', 'Remote Engine Start', 'Electric Parking Brake', 'Auto Brake Hold', 'LaneWatch', 'Touchscreen Display']),
+   616→   616→      specifications: JSON.stringify({ 'Horsepower': '119 hp', 'Torque': '145 Nm', 'Top Speed': '175 km/h', 'Fuel Tank': '40L', 'Mileage (City)': '12 km/L', 'Mileage (Highway)': '16 km/L' }),
+   617→   617→      description: 'Honda HR-V VTi 2024 in Platinum White. A stylish compact SUV loaded with Honda Sensing technology. Perfect for urban explorers.',
+   618→   618→      viewsCount: 423, inquiriesCount: 19,
+   619→   619→    },
+   620→   620→    {
+   621→   621→      make: 'MG', model: 'HS', year: 2024, variant: 'Essence',
+   622→   622→      bodyType: 'suv', category: 'new', condition: 'excellent',
+   623→   623→      transmission: 'automatic', fuelType: 'petrol',
+   624→   624→      engine: '1.5L Turbo', engineCapacity: '1490cc',
+   625→   625→      color: 'Red', interiorColor: 'Black',
+   626→   626→      vin: 'LSJW54F36R0025', registrationNo: 'LHE-UVW-7890', registrationCity: 'Lahore',
+   627→   627→      price: 7199000, isFeatured: false, isAvailable: true, isRentalAvailable: false,
+   628→   628→      status: 'available',
+   629→   629→      images: JSON.stringify([makeImg('MG+HS+2024+Red')]),
+   630→   630→      features: JSON.stringify(['360 Camera', 'Panoramic Sunroof', '10.1-inch Touchscreen', 'Wireless Charging', 'Heated Seats', '6 Airbags', 'Traction Control']),
+   631→   631→      specifications: JSON.stringify({ 'Horsepower': '162 hp', 'Torque': '250 Nm', 'Top Speed': '185 km/h', 'Fuel Tank': '55L', 'Mileage (City)': '10 km/L', 'Mileage (Highway)': '14 km/L' }),
+   632→   632→      description: 'MG HS Essence 2024 in Red. Premium Chinese SUV with European design. Packed with features at an unbeatable price point.',
+   633→   633→      viewsCount: 345, inquiriesCount: 16,
+   634→   634→    },
+   635→   635→    {
+   636→   636→      make: 'Proton', model: 'X70', year: 2024, variant: 'Executive FWD',
+   637→   637→      bodyType: 'suv', category: 'new', condition: 'excellent',
+   638→   638→      transmission: 'automatic', fuelType: 'petrol',
+   639→   639→      engine: '1.5L Turbo', engineCapacity: '1477cc',
+   640→   640→      color: 'Cquence Red', interiorColor: 'Black',
+   641→   641→      vin: 'MADJC36B30026', registrationNo: 'KHI-XYZ-1234', registrationCity: 'Karachi',
+   642→   642→      price: 7199000, isFeatured: false, isAvailable: true, isRentalAvailable: false,
+   643→   643→      status: 'available',
+   644→   644→      images: JSON.stringify([makeImg('Proton+X70+2024+Red')]),
+   645→   645→      features: JSON.stringify(['NAPD Navigation', 'Voice Command', '360 Camera', 'ADAS', '8-inch Touchscreen', 'LED Headlights', 'Electric Tailgate']),
+   646→   646→      specifications: JSON.stringify({ 'Horsepower': '177 hp', 'Torque': '255 Nm', 'Top Speed': '190 km/h', 'Fuel Tank': '55L', 'Mileage (City)': '10 km/L', 'Mileage (Highway)': '14 km/L' }),
+   647→   647→      description: 'Proton X70 Executive 2024. Malaysian-built premium SUV with Geely technology. Comes with ADAS, 360 camera, and electric tailgate.',
+   648→   648→      viewsCount: 287, inquiriesCount: 14,
+   649→   649→    },
+   650→   650→    {
+   651→   651→      make: 'Changan', model: 'Oshan X7', year: 2024, variant: 'FutureSense',
+   652→   652→      bodyType: 'suv', category: 'new', condition: 'excellent',
+   653→   653→      transmission: 'automatic', fuelType: 'petrol',
+   654→   654→      engine: '1.5L Turbo', engineCapacity: '1499cc',
+   655→   655→      color: 'Blue', interiorColor: 'Black/Red',
+   656→   656→      vin: 'LS4ASE2F70027', registrationNo: 'ISB-ABC-5678', registrationCity: 'Islamabad',
+   657→   657→      price: 7399000, isFeatured: false, isAvailable: true, isRentalAvailable: false,
+   658→   658→      status: 'available',
+   659→   659→      images: JSON.stringify([makeImg('Changan+Oshan+X7+2024')]),
+   660→   660→      features: JSON.stringify(['Dual Panoramic Screens', 'PM2.5 Air Purifier', 'Sony Audio', 'Heated/Ventilated Seats', 'Auto Park Assist', '540 Camera']),
+   661→   661→      specifications: JSON.stringify({ 'Horsepower': '185 hp', 'Torque': '300 Nm', 'Top Speed': '190 km/h', 'Fuel Tank': '60L', 'Mileage (City)': '10 km/L', 'Mileage (Highway)': '14 km/L' }),
+   662→   662→      description: 'Changan Oshan X7 FutureSense 2024 in Blue. Premium Chinese SUV with futuristic dual-screen interior and Sony audio system.',
+   663→   663→      viewsCount: 256, inquiriesCount: 12,
+   664→   664→    },
+   665→   665→    {
+   666→   666→      make: 'Toyota', model: 'Prius', year: 2022, variant: 'Hybrid A',
+   667→   667→      bodyType: 'sedan', category: 'imported', condition: 'excellent',
+   668→   668→      transmission: 'cvt', fuelType: 'hybrid',
+   669→   669→      engine: '1.8L 2ZR-FXE', engineCapacity: '1798cc',
+   670→   670→      color: 'White', interiorColor: 'Black',
+   671→   671→      vin: 'JTDKN3DU5A0028', registrationNo: 'KHI-DEF-9012', registrationCity: 'Karachi',
+   672→   672→      price: 8200000, isFeatured: false, isAvailable: true, isRentalAvailable: false,
+   673→   673→      mileage: 20000, dealerId: dealerProfile.id, status: 'available',
+   674→   674→      images: JSON.stringify([makeImg('Toyota+Prius+2022+Hybrid')]),
+   675→   675→      features: JSON.stringify(['Hybrid Synergy Drive', 'Solar Roof', 'Head-Up Display', 'JBL Audio', 'LED Headlights', 'Adaptive Cruise', 'Lane Keep Assist']),
+   676→   676→      specifications: JSON.stringify({ 'Horsepower': '98 hp + 82 hp (motor)', 'Torque': '142 Nm + 207 Nm', 'Top Speed': '180 km/h', 'Fuel Tank': '43L', 'Mileage (City)': '25 km/L', 'Mileage (Highway)': '30 km/L' }),
+   677→   677→      description: 'Toyota Prius Hybrid 2022 from Japan. The pioneer of hybrid technology with incredible 25-30 km/L fuel economy. Solar roof model.',
+   678→   678→      viewsCount: 389, inquiriesCount: 18,
+   679→   679→    },
+   680→   680→    {
+   681→   681→      make: 'Suzuki', model: 'Wagon R', year: 2023, variant: 'VXR',
+   682→   682→      bodyType: 'hatchback', category: 'new', condition: 'excellent',
+   683→   683→      transmission: 'manual', fuelType: 'petrol',
+   684→   684→      engine: '1.0L K10B', engineCapacity: '998cc',
+   685→   685→      color: 'White', interiorColor: 'Beige',
+   686→   686→      vin: 'TSMAZD11S00029', registrationNo: 'LHE-GHI-3456', registrationCity: 'Lahore',
+   687→   687→      price: 2899000, isFeatured: false, isAvailable: true, isRentalAvailable: true,
+   688→   688→      rentalPriceDaily: 3000, rentalPriceWeekly: 18000,
+   689→   689→      status: 'available',
+   690→   690→      images: JSON.stringify([makeImg('Suzuki+Wagon+R+2023')]),
+   691→   691→      features: JSON.stringify(['AC', 'Power Steering', 'Power Windows', 'Central Locking', 'Airbags', 'ABS']),
+   692→   692→      specifications: JSON.stringify({ 'Horsepower': '67 hp', 'Torque': '90 Nm', 'Top Speed': '150 km/h', 'Fuel Tank': '35L', 'Mileage (City)': '17 km/L', 'Mileage (Highway)': '22 km/L' }),
+   693→   693→      description: 'Suzuki Wagon R VXR 2023 in White. Tall-boy design with spacious headroom. Very economical for city driving.',
+   694→   694→      viewsCount: 156, inquiriesCount: 8,
+   695→   695→    },
+   696→   696→    {
+   697→   697→      make: 'DFSK', model: 'Glory 580 Pro', year: 2024, variant: '2.0T CVT',
+   698→   698→      bodyType: 'suv', category: 'new', condition: 'excellent',
+   699→   699→      transmission: 'cvt', fuelType: 'petrol',
+   700→   700→      engine: '2.0L Turbo', engineCapacity: '1975cc',
+   701→   701→      color: 'Gray', interiorColor: 'Black',
+   702→   702→      vin: 'LGKC52E06N0030', registrationNo: 'KHI-JKL-7890', registrationCity: 'Karachi',
+   703→   703→      price: 7499000, isFeatured: false, isAvailable: true, isRentalAvailable: false,
+   704→   704→      status: 'available',
+   705→   705→      images: JSON.stringify([makeImg('DFSK+Glory+580+2024')]),
+   706→   706→      features: JSON.stringify(['7-Seater', 'Panoramic Sunroof', 'Electric Tailgate', '10-inch Touchscreen', '360 Camera', 'Heated Seats', 'Auto Climate']),
+   707→   707→      specifications: JSON.stringify({ 'Horsepower': '197 hp', 'Torque': '310 Nm', 'Top Speed': '190 km/h', 'Fuel Tank': '58L', 'Mileage (City)': '9 km/L', 'Mileage (Highway)': '13 km/L' }),
+   708→   708→      description: 'DFSK Glory 580 Pro 2024. A 7-seater SUV with premium features at a competitive price. 2.0L turbo engine with ample power.',
+   709→   709→      viewsCount: 198, inquiriesCount: 10,
+   710→   710→    },
+   711→   711→    {
+   712→   712→      make: 'BYD', model: 'Atto 3', year: 2024, variant: 'Premium',
+   713→   713→      bodyType: 'suv', category: 'new', condition: 'excellent',
+   714→   714→      transmission: 'automatic', fuelType: 'electric',
+   715→   715→      engine: '150kW Electric Motor', engineCapacity: '60.48 kWh',
+   716→   716→      color: 'Sailing Blue', interiorColor: 'Black/Blue',
+   717→   717→      vin: 'LGXCE2E840031', registrationNo: 'ISB-MNO-1234', registrationCity: 'Islamabad',
+   718→   718→      price: 9200000, isFeatured: true, isAvailable: true, isRentalAvailable: false,
+   719→   719→      status: 'available',
+   720→   720→      images: JSON.stringify([makeImg('BYD+Atto+3+2024+Electric')]),
+   721→   721→      features: JSON.stringify(['Blade Battery', '420km Range', 'Fast Charging (0-80% in 45min)', '15.6-inch Rotating Screen', 'Vehicle-to-Load', 'ADAS', '360 Camera']),
+   722→   722→      specifications: JSON.stringify({ 'Horsepower': '204 hp', 'Torque': '310 Nm', 'Top Speed': '160 km/h', 'Battery': '60.48 kWh', 'Range': '420 km (WLTP)', 'Charging': 'DC 80kW' }),
+   723→   723→      description: 'BYD Atto 3 2024 - Pakistan\'s most advanced electric SUV. Revolutionary Blade Battery technology with 420km range. Experience the future of driving.',
+   724→   724→      viewsCount: 1567, inquiriesCount: 65,
+   725→   725→    },
+   726→   726→    {
+   727→   727→      make: 'Toyota', model: 'Corolla Cross', year: 2024, variant: '1.8L HEV',
+   728→   728→      bodyType: 'suv', category: 'new', condition: 'excellent',
+   729→   729→      transmission: 'e-cvt', fuelType: 'hybrid',
+   730→   730→      engine: '1.8L 2ZR-FXE Hybrid', engineCapacity: '1798cc',
+   731→   731→      color: 'Emotional Red', interiorColor: 'Black',
+   732→   732→      vin: 'NDE184W0BG0032', registrationNo: 'KHI-PQR-5678', registrationCity: 'Karachi',
+   733→   733→      price: 9799000, isFeatured: true, isAvailable: true, isRentalAvailable: true,
+   734→   734→      rentalPriceDaily: 10000, rentalPriceWeekly: 60000,
+   735→   735→      status: 'available',
+   736→   736→      images: JSON.stringify([makeImg('Toyota+Corolla+Cross+HEV+2024')]),
+   737→   737→      features: JSON.stringify(['Hybrid Synergy Drive', 'Toyota Safety Sense', 'E-Four AWD', 'Panoramic View Monitor', '9-inch Touchscreen', 'Wireless Charger']),
+   738→   738→      specifications: JSON.stringify({ 'Horsepower': '98 hp + 72 hp (motor)', 'Torque': '142 Nm + 163 Nm', 'Top Speed': '180 km/h', 'Fuel Tank': '50L', 'Mileage (City)': '21 km/L', 'Mileage (Highway)': '25 km/L' }),
+   739→   739→      description: 'Toyota Corolla Cross Hybrid 2024. The perfect family hybrid SUV with 21-25 km/L fuel economy. Toyota Safety Sense and AWD available.',
+   740→   740→      viewsCount: 890, inquiriesCount: 41,
+   741→   741→    },
+   742→   742→  ];
+   743→   743→
+   744→   744→  const createdVehicles = [];
+   745→   745→  for (const v of vehicleData) {
+   746→   746→    const vehicle = await prisma.vehicle.create({ data: v });
+   747→   747→    createdVehicles.push(vehicle);
+   748→   748→  }
+   749→   749→  console.log(`Created ${createdVehicles.length} vehicles`);
+   750→   750→
+   751→   751→  // Mark some as sold
+   752→   752→  await prisma.vehicle.update({ where: { id: createdVehicles[4].id }, data: { status: 'sold', isAvailable: false } });
+   753→   753→  await prisma.vehicle.update({ where: { id: createdVehicles[8].id }, data: { status: 'sold', isAvailable: false } });
+   754→   754→
+   755→   755→  // ======== REVIEWS ========
+   756→   756→  console.log('Creating reviews...');
+   757→   757→  const reviewData = [
+   758→   758→    { userId: customer.id, vehicleId: createdVehicles[0].id, rating: 5, comment: 'Excellent car! Brand new condition, very smooth driving experience. Friends Motor made the purchase process very easy.' },
+   759→   759→    { userId: customer2.id, vehicleId: createdVehicles[2].id, rating: 4, comment: 'Honda Civic 2024 is amazing. The turbo engine is powerful. Only wish the price was a bit lower.' },
+   760→   760→    { userId: customer3.id, vehicleId: createdVehicles[14].id, rating: 5, comment: 'Incredible fuel economy! Getting 25+ km/L in the city. Best decision to buy a hybrid.' },
+   761→   761→    { userId: customer.id, vehicleId: createdVehicles[7].id, rating: 5, comment: 'Mercedes C200 is a dream car. The AMG package looks stunning. Friends Motor provided excellent after-sales support.' },
+   762→   762→    { userId: customer2.id, vehicleId: createdVehicles[10].id, rating: 4, comment: 'Tucson is a great SUV. Panoramic sunroof is a nice touch. Good value for money.' },
+   763→   763→  ];
+   764→   764→  for (const r of reviewData) {
+   765→   765→    await prisma.vehicleReview.create({ data: r });
+   766→   766→  }
+   767→   767→
+   768→   768→  // ======== RENTAL BOOKINGS ========
+   769→   769→  console.log('Creating rental bookings...');
+   770→   770→  const now = new Date();
+   771→   771→  const rentalData = [
+   772→   772→    {
+   773→   773→      userId: customer.id, vehicleId: createdVehicles[0].id,
+   774→   774→      startDate: new Date(now.getTime() - 15 * 86400000), endDate: new Date(now.getTime() - 10 * 86400000),
+   775→   775→      rentalType: 'weekly', totalPrice: 48000, securityDeposit: 9600,
+   776→   776→      status: 'completed', withChauffeur: false, airportPickup: false,
+   777→   777→    },
+   778→   778→    {
+   779→   779→      userId: customer2.id, vehicleId: createdVehicles[2].id,
+   780→   780→      startDate: new Date(now.getTime() - 7 * 86400000), endDate: new Date(now.getTime() - 3 * 86400000),
+   781→   781→      rentalType: 'daily', totalPrice: 48000, securityDeposit: 9600,
+   782→   782→      status: 'completed', withChauffeur: true, airportPickup: true,
+   783→   783→    },
+   784→   784→    {
+   785→   785→      userId: customer.id, vehicleId: createdVehicles[7].id,
+   786→   786→      startDate: new Date(now.getTime() - 5 * 86400000), endDate: new Date(now.getTime() - 1 * 86400000),
+   787→   787→      rentalType: 'weekly', totalPrice: 210000, securityDeposit: 42000,
+   788→   788→      status: 'completed', withChauffeur: true, airportPickup: false,
+   789→   789→    },
+   790→   790→    {
+   791→   791→      userId: customer3.id, vehicleId: createdVehicles[10].id,
+   792→   792→      startDate: new Date(now.getTime() + 1 * 86400000), endDate: new Date(now.getTime() + 5 * 86400000),
+   793→   793→      rentalType: 'daily', totalPrice: 40000, securityDeposit: 8000,
+   794→   794→      status: 'confirmed', withChauffeur: false, airportPickup: true,
+   795→   795→    },
+   796→   796→    {
+   797→   797→      userId: customer.id, vehicleId: createdVehicles[12].id,
+   798→   798→      startDate: new Date(now.getTime() + 2 * 86400000), endDate: new Date(now.getTime() + 6 * 86400000),
+   799→   799→      rentalType: 'daily', totalPrice: 24000, securityDeposit: 4800,
+   800→   800→      status: 'pending', withChauffeur: false, airportPickup: false,
+   801→   801→    },
+   802→   802→    {
+   803→   803→      userId: customer2.id, vehicleId: createdVehicles[15].id,
+   804→   804→      startDate: new Date(now.getTime() - 3 * 86400000), endDate: new Date(now.getTime() + 4 * 86400000),
+   805→   805→      rentalType: 'monthly', totalPrice: 350000, securityDeposit: 70000,
+   806→   806→      status: 'active', withChauffeur: false, airportPickup: false,
+   807→   807→    },
+   808→   808→  ];
+   809→   809→  const createdRentals = [];
+   810→   810→  for (const r of rentalData) {
+   811→   811→    const rental = await prisma.rentalBooking.create({ data: r });
+   812→   812→    createdRentals.push(rental);
+   813→   813→  }
+   814→   814→
+   815→   815→  // ======== PURCHASE ORDERS ========
+   816→   816→  console.log('Creating purchase orders...');
+   817→   817→  const orderData = [
+   818→   818→    {
+   819→   819→      userId: customer.id, vehicleId: createdVehicles[4].id,
+   820→   820→      employeeId: employee.id, orderType: 'purchase', status: 'completed',
+   821→   821→      totalPrice: 6150000, paymentMethod: 'bank_transfer', paymentStatus: 'paid',
+   822→   822→      discount: 50000, tax: 183000, commission: 124000,
+   823→   823→      completedAt: new Date(now.getTime() - 20 * 86400000),
+   824→   824→    },
+   825→   825→    {
+   826→   826→      userId: customer2.id, vehicleId: createdVehicles[8].id,
+   827→   827→      employeeId: employee.id, orderType: 'purchase', status: 'completed',
+   828→   828→      totalPrice: 26200000, paymentMethod: 'bank_transfer', paymentStatus: 'paid',
+   829→   829→      discount: 300000, tax: 777000, commission: 524000,
+   830→   830→      completedAt: new Date(now.getTime() - 10 * 86400000),
+   831→   831→    },
+   832→   832→    {
+   833→   833→      userId: customer3.id, vehicleId: createdVehicles[2].id,
+   834→   834→      employeeId: employee.id, orderType: 'purchase', status: 'processing',
+   835→   835→      totalPrice: 8499000, paymentMethod: 'bank_transfer', paymentStatus: 'partial',
+   836→   836→      discount: 0, tax: 254970, commission: 169980,
+   837→   837→    },
+   838→   838→    {
+   839→   839→      userId: customer.id, vehicleId: createdVehicles[14].id,
+   840→   840→      employeeId: employee.id, orderType: 'purchase', status: 'approved',
+   841→   841→      totalPrice: 7500000, paymentMethod: 'online', paymentStatus: 'pending',
+   842→   842→      discount: 100000, tax: 222000, commission: 148000,
+   843→   843→    },
+   844→   844→  ];
+   845→   845→  for (const o of orderData) {
+   846→   846→    await prisma.purchaseOrder.create({ data: o });
+   847→   847→  }
+   848→   848→
+   849→   849→  // ======== INQUIRIES ========
+   850→   850→  console.log('Creating inquiries...');
+   851→   851→  const inquiryData = [
+   852→   852→    { userId: customer.id, vehicleId: createdVehicles[0].id, name: 'Sara Ahmed', email: 'customer@test.com', phone: '+92-345-7778899', subject: 'Test Drive Request - Corolla 2024', message: 'I would like to schedule a test drive for the Toyota Corolla 2024 XLi. Available this Saturday afternoon.', type: 'test_drive', status: 'resolved', priority: 'medium', response: 'Your test drive has been confirmed for Saturday at 2:00 PM. Please bring your CNIC.' },
+   853→   853→    { userId: customer2.id, vehicleId: createdVehicles[7].id, name: 'Hassan Raza', email: 'hassan@gmail.com', phone: '+92-312-1112233', subject: 'Financing Options - Mercedes C200', message: 'I am interested in the Mercedes C200. Can you provide financing options and installment plans?', type: 'purchase', status: 'in_progress', priority: 'high', response: null },
+   854→   854→    { userId: customer3.id, vehicleId: createdVehicles[31].id, name: 'Fatima Noor', email: 'fatima@yahoo.com', phone: '+92-321-4445566', subject: 'Charging Infrastructure - BYD Atto 3', message: 'What charging options are available for the BYD Atto 3 in Islamabad? Is home installation supported?', type: 'general', status: 'open', priority: 'medium' },
+   855→   855→    { name: 'Mohammad Ali', email: 'ali@hotmail.com', phone: '+92-300-2223344', subject: 'Bulk Purchase Inquiry', message: 'We are looking to purchase 5 vehicles for our company fleet. Can we get corporate pricing?', type: 'purchase', status: 'open', priority: 'high' },
+   856→   856→    { name: 'Zainab Khan', email: 'zainab@gmail.com', phone: '+92-333-5556677', subject: 'Import Vehicle Inquiry', message: 'Can you import a Toyota Premio 2024 from Japan? What would be the total cost including duties?', type: 'import', status: 'open', priority: 'medium' },
+   857→   857→    { name: 'Tariq Mehmood', email: 'tariq@yahoo.com', subject: 'Trade-in Evaluation', message: 'I have a 2019 Honda Civic which I would like to trade in for a new model. Can you evaluate it?', type: 'trade_in', status: 'open', priority: 'low' },
+   858→   858→  ];
+   859→   859→  for (const i of inquiryData) {
+   860→   860→    await prisma.inquiry.create({ data: i });
+   861→   861→  }
+   862→   862→
+   863→   863→  // ======== TRANSACTIONS ========
+   864→   864→  console.log('Creating transactions...');
+   865→   865→  const transactionData = [
+   866→   866→    // Revenue transactions
+   867→   867→    { userId: customer.id, referenceId: orderData[0].vehicleId, referenceType: 'purchase', type: 'credit', amount: 6150000, method: 'bank_transfer', status: 'completed', description: 'Toyota Corolla Altis 2021 - Purchase Payment', createdAt: new Date(now.getTime() - 20 * 86400000) },
+   868→   868→    { userId: customer2.id, referenceId: orderData[1].vehicleId, referenceType: 'purchase', type: 'credit', amount: 26200000, method: 'bank_transfer', status: 'completed', description: 'BMW 320i M Sport 2022 - Purchase Payment', createdAt: new Date(now.getTime() - 10 * 86400000) },
+   869→   869→    { userId: customer.id, referenceType: 'rental', type: 'credit', amount: 48000, method: 'card', status: 'completed', description: 'Toyota Corolla 2024 - Weekly Rental', createdAt: new Date(now.getTime() - 10 * 86400000) },
+   870→   870→    { userId: customer2.id, referenceType: 'rental', type: 'credit', amount: 48000, method: 'cash', status: 'completed', description: 'Honda Civic 2024 - 4-Day Rental with Chauffeur', createdAt: new Date(now.getTime() - 3 * 86400000) },
+   871→   871→    { userId: customer.id, referenceType: 'rental', type: 'credit', amount: 210000, method: 'card', status: 'completed', description: 'Mercedes C200 - Weekly Rental with Chauffeur', createdAt: new Date(now.getTime() - 1 * 86400000) },
+   872→   872→    { userId: customer2.id, referenceType: 'rental', type: 'credit', amount: 350000, method: 'bank_transfer', status: 'completed', description: 'Toyota Fortuner - Monthly Rental', createdAt: new Date(now.getTime() - 3 * 86400000) },
+   873→   873→    { referenceType: 'commission', type: 'credit', amount: 648000, method: 'bank_transfer', status: 'completed', description: 'Sales Commission - Monthly', createdAt: new Date(now.getTime() - 15 * 86400000) },
+   874→   874→    { referenceType: 'commission', type: 'credit', amount: 580000, method: 'bank_transfer', status: 'completed', description: 'Sales Commission - Previous Month', createdAt: new Date(now.getTime() - 45 * 86400000) },
+   875→   875→    // Expense transactions
+   876→   876→    { referenceType: 'payroll', type: 'debit', amount: 120000, method: 'bank_transfer', status: 'completed', description: 'Salary - Usman Ali (Sales)', createdAt: new Date(now.getTime() - 5 * 86400000) },
+   877→   877→    { referenceType: 'payroll', type: 'debit', amount: 150000, method: 'bank_transfer', status: 'completed', description: 'Salary - Ali Hussain (HR)', createdAt: new Date(now.getTime() - 5 * 86400000) },
+   878→   878→    { referenceType: 'payroll', type: 'debit', amount: 130000, method: 'bank_transfer', status: 'completed', description: 'Salary - Kiran Fatima (Finance)', createdAt: new Date(now.getTime() - 5 * 86400000) },
+   879→   879→    { referenceType: 'payroll', type: 'debit', amount: 400000, method: 'bank_transfer', status: 'completed', description: 'Staff Salaries - Previous Month', createdAt: new Date(now.getTime() - 35 * 86400000) },
+   880→   880→    { referenceType: 'refund', type: 'debit', amount: 25000, method: 'bank_transfer', status: 'completed', description: 'Rental Refund - Booking Cancellation', createdAt: new Date(now.getTime() - 25 * 86400000) },
+   881→   881→    { referenceType: 'import', type: 'debit', amount: 2500000, method: 'bank_transfer', status: 'completed', description: 'Import Duty - Container from Japan', createdAt: new Date(now.getTime() - 40 * 86400000) },
+   882→   882→    { referenceType: 'import', type: 'debit', amount: 800000, method: 'bank_transfer', status: 'completed', description: 'Shipping Cost - Vehicle Import', createdAt: new Date(now.getTime() - 40 * 86400000) },
+   883→   883→    { referenceType: 'commission', type: 'debit', amount: 225000, method: 'bank_transfer', status: 'completed', description: 'Dealer Commission Payment - Sheikh Auto', createdAt: new Date(now.getTime() - 20 * 86400000) },
+   884→   884→    // More revenue for chart data spread
+   885→   885→    { userId: customer.id, referenceType: 'purchase', type: 'credit', amount: 3200000, method: 'bank_transfer', status: 'completed', description: 'Vehicle Purchase - 2 months ago', createdAt: new Date(now.getFullYear(), now.getMonth() - 2, 15) },
+   886→   886→    { userId: customer2.id, referenceType: 'purchase', type: 'credit', amount: 5800000, method: 'bank_transfer', status: 'completed', description: 'Vehicle Purchase - 3 months ago', createdAt: new Date(now.getFullYear(), now.getMonth() - 3, 10) },
+   887→   887→    { userId: customer3.id, referenceType: 'purchase', type: 'credit', amount: 9200000, method: 'card', status: 'completed', description: 'Vehicle Purchase - 4 months ago', createdAt: new Date(now.getFullYear(), now.getMonth() - 4, 20) },
+   888→   888→    { referenceType: 'rental', type: 'credit', amount: 180000, method: 'cash', status: 'completed', description: 'Rental Income - 2 months ago', createdAt: new Date(now.getFullYear(), now.getMonth() - 2, 25) },
+   889→   889→    { referenceType: 'rental', type: 'credit', amount: 250000, method: 'card', status: 'completed', description: 'Rental Income - 3 months ago', createdAt: new Date(now.getFullYear(), now.getMonth() - 3, 18) },
+   890→   890→    { referenceType: 'rental', type: 'credit', amount: 150000, method: 'cash', status: 'completed', description: 'Rental Income - 5 months ago', createdAt: new Date(now.getFullYear(), now.getMonth() - 5, 12) },
+   891→   891→    { referenceType: 'commission', type: 'credit', amount: 320000, method: 'bank_transfer', status: 'completed', description: 'Sales Commission - 3 months ago', createdAt: new Date(now.getFullYear(), now.getMonth() - 3, 28) },
+   892→   892→    { referenceType: 'commission', type: 'credit', amount: 280000, method: 'bank_transfer', status: 'completed', description: 'Sales Commission - 5 months ago', createdAt: new Date(now.getFullYear(), now.getMonth() - 5, 28) },
+   893→   893→  ];
+   894→   894→  for (const t of transactionData) {
+   895→   895→    await prisma.transaction.create({ data: t });
+   896→   896→  }
+   897→   897→
+   898→   898→  // ======== ATTENDANCE ========
+   899→   899→  console.log('Creating attendance records...');
+   900→   900→  const employees = [employeeProfile, emp2Profile, emp3Profile];
+   901→   901→  const statuses: Array<'present' | 'absent' | 'half_day' | 'leave'> = ['present', 'present', 'present', 'present', 'present', 'present', 'half_day', 'leave', 'present', 'present'];
+   902→   902→
+   903→   903→  for (const emp of employees) {
+   904→   904→    for (let d = 30; d >= 0; d--) {
+   905→   905→      const date = new Date(now);
+   906→   906→      date.setDate(date.getDate() - d);
+   907→   907→      // Skip weekends
+   908→   908→      if (date.getDay() === 0 || date.getDay() === 6) continue;
+   909→   909→
+   910→   910→      const status = statuses[Math.floor(Math.random() * statuses.length)];
+   911→   911→      const checkInHour = 8 + Math.floor(Math.random() * 2);
+   912→   912→      const checkInMin = Math.floor(Math.random() * 30);
+   913→   913→      const checkOutHour = 17 + Math.floor(Math.random() * 2);
+   914→   914→      const checkOutMin = Math.floor(Math.random() * 30);
+   915→   915→
+   916→   916→      await prisma.attendance.create({
+   917→   917→        data: {
+   918→   918→          employeeId: emp.id,
+   919→   919→          date,
+   920→   920→          checkIn: new Date(date.getFullYear(), date.getMonth(), date.getDate(), checkInHour, checkInMin),
+   921→   921→          checkOut: status !== 'absent' ? new Date(date.getFullYear(), date.getMonth(), date.getDate(), checkOutHour, checkOutMin) : null,
+   922→   922→          status,
+   923→   923→        },
+   924→   924→      });
+   925→   925→    }
+   926→   926→  }
+   927→   927→
+   928→   928→  // ======== PAYROLL ========
+   929→   929→  console.log('Creating payroll records...');
+   930→   930→  for (const emp of employees) {
+   931→   931→    for (let m = 5; m >= 0; m--) {
+   932→   932→      const monthDate = new Date(now.getFullYear(), now.getMonth() - m, 1);
+   933→   933→      const monthStr = `${monthDate.getFullYear()}-${String(monthDate.getMonth() + 1).padStart(2, '0')}`;
+   934→   934→      const isCurrentMonth = m === 0;
+   935→   935→
+   936→   936→      await prisma.payrollRecord.create({
+   937→   937→        data: {
+   938→   938→          employeeId: emp.id,
+   939→   939→          month: monthStr,
+   940→   940→          basicSalary: emp.salary,
+   941→   941→          allowances: 20000 + Math.floor(Math.random() * 15000),
+   942→   942→          deductions: 5000 + Math.floor(Math.random() * 5000),
+   943→   943→          commission: emp.department === 'sales' ? 50000 + Math.floor(Math.random() * 100000) : 0,
+   944→   944→          bonus: Math.random() > 0.7 ? 20000 + Math.floor(Math.random() * 30000) : 0,
+   945→   945→          tax: Math.round(emp.salary * 0.05),
+   946→   946→          netSalary: 0, // Will be calculated
+   947→   947→          status: isCurrentMonth ? 'pending' : 'paid',
+   948→   948→          paidAt: isCurrentMonth ? null : new Date(monthDate.getFullYear(), monthDate.getMonth(), 28),
+   949→   949→        },
+   950→   950→      });
+   951→   951→    }
+   952→   952→  }
+   953→   953→
+   954→   954→  // ======== TESTIMONIALS ========
+   955→   955→  console.log('Creating testimonials...');
+   956→   956→  await prisma.testimonial.createMany({
+   957→   957→    data: [
+   958→   958→      { name: 'Ahmed Rashid', role: 'Business Owner', content: 'Bought a Toyota Corolla from Friends Motor. The entire process was transparent and professional. Highly recommended!', rating: 5, featured: true, avatar: null },
+   959→   959→      { name: 'Nadia Hussain', role: 'IT Professional', content: 'Rented a Honda Civic for my wedding. The car was in perfect condition and the chauffeur was very professional. Amazing service!', rating: 5, featured: true, avatar: null },
+   960→   960→      { name: 'Kamran Shah', role: 'Doctor', content: 'Purchased my third car from Friends Motor. Their after-sales service is exceptional. They truly care about customer satisfaction.', rating: 4, featured: true, avatar: null },
+   961→   961→      { name: 'Ayesha Malik', role: 'Teacher', content: 'Got my first car - a Suzuki Alto - from here. The team was patient and helpful throughout. Great experience for a first-time buyer!', rating: 5, featured: false, avatar: null },
+   962→   962→    ],
+   963→   963→  });
+   964→   964→
+   965→   965→  // ======== NEWS ARTICLES ========
+   966→   966→  console.log('Creating news articles...');
+   967→   967→  await prisma.newsArticle.createMany({
+   968→   968→    data: [
+   969→   969→      { title: 'Toyota Corolla 2024 Launched in Pakistan', slug: 'toyota-corolla-2024-pakistan-launch', excerpt: 'Indus Motor Company launches the all-new 12th generation Corolla with enhanced features and safety.', content: 'The all-new Toyota Corolla 2024 has been officially launched in Pakistan with significant updates including Toyota Safety Sense, improved fuel efficiency, and a refreshed design. The new model is available in multiple variants starting from PKR 5.3 million.', image: makeImg('Corolla+2024+Launch'), author: 'Admin', published: true },
+   970→   970→      { title: 'BYD Atto 3 Electric SUV Now Available', slug: 'byd-atto-3-electric-suv-pakistan', excerpt: 'BYD launches its first electric SUV in Pakistan with 420km range and fast charging capability.', content: 'Chinese auto giant BYD has officially launched the Atto 3 electric SUV in Pakistan. The vehicle features the revolutionary Blade Battery technology offering 420km range on a single charge. DC fast charging can charge from 0-80% in just 45 minutes.', image: makeImg('BYD+Atto+3+News'), author: 'Admin', published: true },
+   971→   971→      { title: 'New Auto Policy 2024-2029 Announced', slug: 'auto-policy-2024-pakistan', excerpt: 'Government announces new automotive policy with incentives for EV manufacturing and local parts production.', content: 'The Government of Pakistan has announced a comprehensive Auto Policy 2024-2029 that includes significant incentives for electric vehicle manufacturing, localization of auto parts, and technology transfer. The policy aims to make Pakistan a regional hub for automotive manufacturing.', image: makeImg('Auto+Policy+2024'), author: 'Admin', published: true },
+   972→   972→      { title: 'Friends Motor Wins Best Dealership Award', slug: 'friends-motor-best-dealership-2024', excerpt: 'Friends Motor Private Limited receives the Best Automotive Dealership Award 2024 for exceptional customer service.', content: 'Friends Motor Private Limited has been awarded the Best Automotive Dealership Award 2024 by the Pakistan Automotive Manufacturers Association. The award recognizes the company\'s commitment to customer satisfaction, transparent pricing, and after-sales excellence.', image: makeImg('Award+2024'), author: 'Admin', published: true },
+   973→   973→    ],
+   974→   974→  });
+   975→   975→
+   976→   976→  // ======== INSURANCE PARTNERS ========
+   977→   977→  console.log('Creating insurance partners...');
+   978→   978→  await prisma.insurancePartner.createMany({
+   979→   979→    data: [
+   980→   980→      { name: 'Jubilee Insurance', logo: makeImg('Jubilee+Insurance'), website: 'https://jubileelife.com', contact: '+92-21-111-888-888', plans: JSON.stringify([{ name: 'Basic', coverage: 'Third Party', price: '15,000' }, { name: 'Comprehensive', coverage: 'Full Coverage', price: '45,000' }, { name: 'Premium', coverage: 'Zero Depreciation', price: '75,000' }]), status: 'active' },
+   981→   981→      { name: 'EFU Life Insurance', logo: makeImg('EFU+Insurance'), website: 'https://efu.com.pk', contact: '+92-21-99200033', plans: JSON.stringify([{ name: 'Standard', coverage: 'Third Party + Theft', price: '18,000' }, { name: 'Premium', coverage: 'Comprehensive', price: '50,000' }]), status: 'active' },
+   982→   982→      { name: 'Adamjee Insurance', logo: makeImg('Adamjee+Insurance'), website: 'https://adamjee.com', contact: '+92-21-99214041', plans: JSON.stringify([{ name: 'Auto Guard', coverage: 'Comprehensive', price: '42,000' }]), status: 'active' },
+   983→   983→    ],
+   984→   984→  });
+   985→   985→
+   986→   986→  // ======== BRANCHES ========
+   987→   987→  console.log('Creating branches...');
+   988→   988→  await prisma.branch.createMany({
+   989→   989→    data: [
+   990→   990→      { name: 'Head Office - Karachi', address: 'Plot 15, Block 9, Clifton', city: 'Karachi', phone: '+92-21-35871234', email: 'karachi@friendsmotor.pk', isMain: true, status: 'active' },
+   991→   991→      { name: 'Lahore Branch', address: '47-A, MM Alam Road, Gulberg III', city: 'Lahore', phone: '+92-42-35761234', email: 'lahore@friendsmotor.pk', isMain: false, status: 'active' },
+   992→   992→      { name: 'Islamabad Branch', address: 'Shop 12, Jinnah Avenue, Blue Area', city: 'Islamabad', phone: '+92-51-2871234', email: 'islamabad@friendsmotor.pk', isMain: false, status: 'active' },
+   993→   993→      { name: 'Peshawar Branch', address: 'University Road, Hayatabad Phase 5', city: 'Peshawar', phone: '+92-91-5871234', email: 'peshawar@friendsmotor.pk', isMain: false, status: 'active' },
+   994→   994→    ],
+   995→   995→  });
+   996→   996→
+   997→   997→  // ======== SHIPMENTS ========
+   998→   998→  console.log('Creating shipments...');
+   999→   999→  await prisma.shipment.createMany({
+  1000→  1000→    data: [
+  1001→  1001→      { type: 'import', status: 'delivered', country: 'Japan', vehicleIds: JSON.stringify([createdVehicles[14].id, createdVehicles[16].id]), containerNo: 'MSKU-2847391', trackingNo: 'TRK-JP-2024-001', shippingCompany: 'Maersk', estimatedArrival: new Date(now.getTime() - 60 * 86400000), actualArrival: new Date(now.getTime() - 55 * 86400000), customsDuty: 2500000, totalCost: 4200000, notes: 'Container with Toyota vehicles from Osaka port.' },
+  1002→  1002→      { type: 'import', status: 'in_transit', country: 'Japan', vehicleIds: JSON.stringify([createdVehicles[13].id]), containerNo: 'MSKU-2950382', trackingNo: 'TRK-JP-2024-002', shippingCompany: 'Maersk', estimatedArrival: new Date(now.getTime() + 15 * 86400000), customsDuty: 1800000, totalCost: 3200000, notes: 'Honda Vezel Hybrid from Yokohama port.' },
+  1003→  1003→      { type: 'import', status: 'shipped', country: 'China', vehicleIds: JSON.stringify([createdVehicles[30].id]), containerNo: 'COSCO-7834291', trackingNo: 'TRK-CN-2024-003', shippingCompany: 'COSCO', estimatedArrival: new Date(now.getTime() + 30 * 86400000), customsDuty: 1500000, totalCost: 2800000, notes: 'BYD Atto 3 from Shanghai port.' },
+  1004→  1004→      { type: 'export', status: 'pending', country: 'Afghanistan', vehicleIds: JSON.stringify([createdVehicles[5].id]), trackingNo: 'TRK-AF-2024-001', shippingCompany: 'Road Transport', estimatedArrival: new Date(now.getTime() + 10 * 86400000), totalCost: 150000, notes: 'Suzuki Alto export to Kabul via Torkham border.' },
+  1005→  1005→    ],
+  1006→  1006→  });
+  1007→  1007→
+  1008→  1008→  // ======== COMPANY SETTINGS ========
+  1009→  1009→  console.log('Creating company settings...');
+  1010→  1010→  await prisma.companySetting.createMany({
+  1011→  1011→    data: [
+  1012→  1012→      { key: 'company_name', value: 'Friends Motor Private Limited' },
+  1013→  1013→      { key: 'company_tagline', value: 'Your Trusted Automotive Partner Since 2010' },
+  1014→  1014→      { key: 'company_phone', value: '+92-21-35871234' },
+  1015→  1015→      { key: 'company_email', value: 'info@friendsmotor.pk' },
+  1016→  1016→      { key: 'company_address', value: 'Plot 15, Block 9, Clifton, Karachi, Pakistan' },
+  1017→  1017→      { key: 'currency', value: 'PKR' },
+  1018→  1018→      { key: 'default_commission_rate', value: '5' },
+  1019→  1019→      { key: 'rental_security_deposit_percent', value: '20' },
+  1020→  1020→      { key: 'tax_rate', value: '3' },
+  1021→  1021→    ],
+  1022→  1022→  });
+  1023→  1023→
+  1024→  1024→  // ======== NOTIFICATIONS ========
+  1025→  1025→  console.log('Creating notifications...');
+  1026→  1026→  await prisma.notification.createMany({
+  1027→  1027→    data: [
+  1028→  1028→      { userId: customer.id, title: 'Rental Confirmed', message: 'Your rental for Hyundai Tucson has been confirmed for the upcoming dates.', type: 'success', read: false, link: '' },
+  1029→  1029→      { userId: customer.id, title: 'New Vehicle Available', message: 'A new BYD Atto 3 Electric SUV is now available. Check it out!', type: 'promotion', read: false, link: '' },
+  1030→  1030→      { userId: admin.id, title: 'New Dealer Application', message: 'A new dealer has registered and is awaiting approval.', type: 'info', read: false, link: '' },
+  1031→  1031→      { userId: dealer.id, title: 'Vehicle Inquiry', message: 'You have a new inquiry for Mercedes C200 AMG Line.', type: 'info', read: false, link: '' },
+  1032→  1032→      { userId: employee.id, title: 'Sale Completed', message: 'Congratulations! Your sale of BMW 320i has been completed.', type: 'success', read: true, link: '' },
+  1033→  1033→    ],
+  1034→  1034→  });
+  1035→  1035→
+  1036→  1036→  // ======== WISHLISTS ========
+  1037→  1037→  console.log('Creating wishlists...');
+  1038→  1038→  await prisma.wishlist.createMany({
+  1039→  1039→    data: [
+  1040→  1040→      { userId: customer.id, vehicleId: createdVehicles[2].id },
+  1041→  1041→      { userId: customer.id, vehicleId: createdVehicles[7].id },
+  1042→  1042→      { userId: customer.id, vehicleId: createdVehicles[30].id },
+  1043→  1043→      { userId: customer2.id, vehicleId: createdVehicles[8].id },
+  1044→  1044→      { userId: customer3.id, vehicleId: createdVehicles[10].id },
+  1045→  1045→      { userId: customer3.id, vehicleId: createdVehicles[31].id },
+  1046→  1046→    ],
+  1047→  1047→  });
+  1048→  1048→
+  1049→  1049→  console.log('✅ Seed completed successfully!');
+  1050→  1050→  console.log(`\n📊 Summary:`);
+  1051→  1051→  console.log(`   Users: 7 (1 admin, 1 dealer, 3 employees, 3 customers)`);
+  1052→  1052→  console.log(`   Vehicles: ${createdVehicles.length}`);
+  1053→  1053→  console.log(`   All passwords: password123`);
+  1054→  1054→}
+  1055→  1055→
+  1056→  1056→main()
+  1057→  1057→  .catch((e) => {
+  1058→  1058→    console.error('❌ Seed failed:', e);
+  1059→  1059→    process.exit(1);
+  1060→  1060→  })
+  1061→  1061→  .finally(async () => {
+  1062→  1062→    await prisma.$disconnect();
+  1063→  1063→  });

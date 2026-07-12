@@ -1,0 +1,487 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============ USER & AUTH ============
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  password      String?
+  name          String
+  phone         String?
+  avatar        String?
+  role          String    @default("customer") // customer, dealer, employee, admin, super_admin
+  status        String    @default("active") // active, inactive, suspended
+  emailVerified DateTime?
+  twoFactor     Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  customerProfile    CustomerProfile?
+  dealerProfile      DealerProfile?
+  employeeProfile    EmployeeProfile?
+  wishlists          Wishlist[]
+  inquiries          Inquiry[]
+  rentalBookings     RentalBooking[]
+  purchaseOrders     PurchaseOrder[]
+  reviews            VehicleReview[]
+  salesAsEmployee    PurchaseOrder[]  @relation("EmployeeSales")
+  notifications      Notification[]
+  supportTickets     SupportTicket[]
+  transactions       Transaction[]
+  loginLogs          LoginLog[]
+
+  accounts Account[]
+  sessions Session[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============ PROFILES ============
+
+model CustomerProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  cnic            String?
+  address         String?
+  city            String?
+  country         String   @default("Pakistan")
+  dateOfBirth     DateTime?
+  occupation      String?
+  kycVerified     Boolean  @default(false)
+  loyaltyPoints   Int      @default(0)
+  totalPurchases  Int      @default(0)
+  totalRentals    Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DealerProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  companyName     String
+  businessReg     String?
+  taxNumber       String?
+  address         String?
+  city            String?
+  country         String   @default("Pakistan")
+  phone           String?
+  website         String?
+  commissionRate  Float    @default(5.0)
+  totalSales      Int      @default(0)
+  totalRevenue    Float    @default(0)
+  rating          Float    @default(0)
+  status          String   @default("pending") // pending, approved, rejected, suspended
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicles Vehicle[]
+}
+
+model EmployeeProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  employeeId      String   @unique
+  department      String   // sales, finance, hr, operations, marketing, it
+  position        String
+  salary          Float
+  joiningDate     DateTime @default(now())
+  status          String   @default("active")
+  performanceScore Float   @default(0)
+  totalSales      Int      @default(0)
+  commissionEarned Float   @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attendance      Attendance[]
+  leaveRequests   LeaveRequest[]
+  payrollRecords  PayrollRecord[]
+}
+
+// ============ VEHICLES ============
+
+model Vehicle {
+  id                String   @id @default(cuid())
+  make              String
+  model             String
+  year              Int
+  variant           String?
+  bodyType          String   @default("sedan") // sedan, suv, hatchback, coupe, truck, van, pickup, convertible, wagon, mpv
+  category          String   @default("used") // new, used, certified, luxury, commercial, imported, export
+  condition         String   @default("good") // excellent, good, fair, poor
+  transmission      String   @default("automatic") // automatic, manual, cvt, dct
+  fuelType          String   @default("petrol") // petrol, diesel, hybrid, electric, cng, lpg
+  engine            String?
+  engineCapacity    String?
+  mileage           Int?
+  color             String?
+  interiorColor     String?
+  vin               String   @unique
+  chassisNo         String?
+  registrationNo    String?
+  registrationCity  String?
+  registrationStatus String  @default("registered")
+  ownershipHistory  String?
+  price             Float
+  negotiatedPrice   Float?
+  currency          String   @default("PKR")
+  isFeatured        Boolean  @default(false)
+  isAvailable       Boolean  @default(true)
+  isRentalAvailable Boolean  @default(false)
+  rentalPriceDaily  Float?
+  rentalPriceWeekly Float?
+  rentalPriceMonthly Float?
+  dealerId          String?
+  status            String   @default("available") // available, reserved, sold, rented, maintenance, archived
+  images            String?  // JSON array of image URLs
+  features          String?  // JSON array of features
+  specifications    String?  // JSON object of specifications
+  inspectionReport  String?
+  serviceHistory    String?  // JSON array
+  warrantyDetails   String?
+  description       String?
+  viewsCount        Int      @default(0)
+  inquiriesCount    Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  dealer DealerProfile? @relation(fields: [dealerId], references: [id])
+  reviews VehicleReview[]
+  wishlistItems Wishlist[]
+  rentalBookings RentalBooking[]
+  purchaseOrders PurchaseOrder[]
+}
+
+// ============ VEHICLE INTERACTIONS ============
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String
+  vehicleId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, vehicleId])
+}
+
+model VehicleReview {
+  id        String   @id @default(cuid())
+  userId    String
+  vehicleId String
+  rating    Int      // 1-5
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+}
+
+// ============ RENTALS ============
+
+model RentalBooking {
+  id              String   @id @default(cuid())
+  userId          String
+  vehicleId       String
+  startDate       DateTime
+  endDate         DateTime
+  rentalType      String   @default("daily") // daily, weekly, monthly, corporate
+  totalPrice      Float
+  securityDeposit Float
+  status          String   @default("pending") // pending, confirmed, active, completed, cancelled, overdue
+  withChauffeur   Boolean  @default(false)
+  airportPickup   Boolean  @default(false)
+  pickupLocation  String?
+  returnLocation  String?
+  damageReport    String?
+  lateFee         Float    @default(0)
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+}
+
+// ============ SALES ============
+
+model PurchaseOrder {
+  id              String   @id @default(cuid())
+  userId          String
+  vehicleId       String
+  employeeId      String?
+  orderType       String   @default("purchase") // purchase, trade_in, auction
+  status          String   @default("pending") // pending, processing, approved, completed, cancelled, refunded
+  totalPrice      Float
+  paymentMethod   String?
+  paymentStatus   String   @default("pending") // pending, partial, paid, refunded
+  discount        Float    @default(0)
+  tax             Float    @default(0)
+  commission      Float    @default(0)
+  tradeInValue    Float?
+  tradeInVehicle  String?
+  documents       String?  // JSON
+  notes           String?
+  completedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle  Vehicle @relation(fields: [vehicleId], references: [id])
+  employee User?   @relation("EmployeeSales", fields: [employeeId], references: [id])
+}
+
+// ============ INQUIRIES & CRM ============
+
+model Inquiry {
+  id          String   @id @default(cuid())
+  userId      String?
+  vehicleId   String?
+  name        String
+  email       String
+  phone       String?
+  subject     String
+  message     String
+  type        String   @default("general") // general, test_drive, purchase, rental, trade_in, import, export
+  status      String   @default("open") // open, in_progress, resolved, closed
+  priority    String   @default("medium") // low, medium, high, urgent
+  assignedTo  String?
+  response    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model SupportTicket {
+  id          String   @id @default(cuid())
+  userId      String
+  subject     String
+  description String
+  status      String   @default("open") // open, in_progress, resolved, closed
+  priority    String   @default("medium")
+  category    String   @default("general") // general, billing, technical, complaint, feedback
+  assignedTo  String?
+  resolution  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============ FINANCE ============
+
+model Transaction {
+  id            String   @id @default(cuid())
+  userId        String?
+  referenceId   String?
+  referenceType String?  // rental, purchase, refund, commission, payroll
+  type          String   @default("credit") // credit, debit
+  amount        Float
+  currency      String   @default("PKR")
+  method        String   @default("cash") // cash, card, bank_transfer, online, cheque
+  status        String   @default("completed") // pending, completed, failed, refunded
+  description   String?
+  createdAt     DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+// ============ EMPLOYEE MANAGEMENT ============
+
+model Attendance {
+  id         String   @id @default(cuid())
+  employeeId String
+  date       DateTime @default(now())
+  checkIn    DateTime?
+  checkOut   DateTime?
+  status     String   @default("present") // present, absent, half_day, leave, holiday
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  employee EmployeeProfile @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, date])
+}
+
+model LeaveRequest {
+  id          String   @id @default(cuid())
+  employeeId  String
+  type        String   @default("annual") // annual, sick, casual, maternity, paternity, unpaid
+  startDate   DateTime
+  endDate     DateTime
+  reason      String?
+  status      String   @default("pending") // pending, approved, rejected
+  approvedBy  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  employee EmployeeProfile @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+}
+
+model PayrollRecord {
+  id            String   @id @default(cuid())
+  employeeId    String
+  month         String   // YYYY-MM
+  basicSalary   Float
+  allowances    Float    @default(0)
+  deductions    Float    @default(0)
+  commission    Float    @default(0)
+  bonus         Float    @default(0)
+  tax           Float    @default(0)
+  netSalary     Float
+  status        String   @default("pending") // pending, processed, paid
+  paidAt        DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  employee EmployeeProfile @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+}
+
+// ============ NOTIFICATIONS ============
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("info") // info, success, warning, error, promotion
+  read      Boolean  @default(false)
+  link      String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============ AUDIT ============
+
+model LoginLog {
+  id        String   @id @default(cuid())
+  userId    String
+  ip        String?
+  device    String?
+  browser   String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============ IMPORT/EXPORT ============
+
+model Shipment {
+  id              String   @id @default(cuid())
+  type            String   @default("import") // import, export
+  status          String   @default("pending") // pending, processing, shipped, in_transit, customs, delivered, cancelled
+  country         String
+  vehicleIds      String?  // JSON array
+  containerNo     String?
+  trackingNo      String?
+  shippingCompany String?
+  estimatedArrival DateTime?
+  actualArrival   DateTime?
+  customsDuty     Float?
+  documentation   String?
+  totalCost       Float?
+  notes           String?
+  userId          String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ============ COMPANY ============
+
+model CompanySetting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Branch {
+  id        String   @id @default(cuid())
+  name      String
+  address   String
+  city      String
+  phone     String?
+  email     String?
+  managerId String?
+  isMain    Boolean  @default(false)
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  role      String?
+  content   String
+  rating    Int      @default(5)
+  avatar    String?
+  featured  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model NewsArticle {
+  id        String   @id @default(cuid())
+  title     String
+  slug      String   @unique
+  excerpt   String?
+  content   String?
+  image     String?
+  author    String?
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model InsurancePartner {
+  id        String   @id @default(cuid())
+  name      String
+  logo      String?
+  website   String?
+  contact   String?
+  plans     String?  // JSON
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+}

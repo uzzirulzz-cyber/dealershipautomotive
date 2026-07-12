@@ -1,0 +1,623 @@
+     1→'use client';
+     2→
+     3→import { useState, useEffect, useCallback } from 'react';
+     4→import { useNavigationStore } from '@/stores/navigation';
+     5→import { useAuthStore } from '@/stores/auth';
+     6→import { cn } from '@/lib/utils';
+     7→import type { Vehicle, RentalBooking } from '@/types';
+     8→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+     9→import { Button } from '@/components/ui/button';
+    10→import { Input } from '@/components/ui/input';
+    11→import { Badge } from '@/components/ui/badge';
+    12→import { Skeleton } from '@/components/ui/skeleton';
+    13→import { Separator } from '@/components/ui/separator';
+    14→import { Textarea } from '@/components/ui/textarea';
+    15→import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+    16→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    17→import {
+    18→  Table,
+    19→  TableBody,
+    20→  TableCell,
+    21→  TableHead,
+    22→  TableHeader,
+    23→  TableRow,
+    24→} from '@/components/ui/table';
+    25→import { toast } from 'sonner';
+    26→import {
+    27→  Car,
+    28→  ShoppingBag,
+    29→  Heart,
+    30→  Star,
+    31→  Calendar,
+    32→  Clock,
+    33→  MapPin,
+    34→  CreditCard,
+    35→  FileText,
+    36→  MessageSquare,
+    37→  Settings,
+    38→  User,
+    39→  Mail,
+    40→  Phone,
+    41→  LogIn,
+    42→  Trophy,
+    43→  Package,
+    44→  TrendingUp,
+    45→  X,
+    46→  Eye,
+    47→  Fuel,
+    48→  Gauge,
+    49→  Cog,
+    50→} from 'lucide-react';
+    51→
+    52→function formatPKR(price: number): string {
+    53→  return `PKR ${new Intl.NumberFormat('en-PK').format(price)}`;
+    54→}
+    55→
+    56→function parseImages(images?: string | string[]): string[] {
+    57→  if (!images) return [];
+    58→  if (Array.isArray(images)) return images;
+    59→  try { return JSON.parse(images); } catch { return []; }
+    60→}
+    61→
+    62→function getStatusColor(status: string) {
+    63→  switch (status) {
+    64→    case 'completed': case 'active': case 'paid': case 'approved': case 'resolved':
+    65→      return 'bg-emerald-100 text-emerald-800';
+    66→    case 'pending': case 'processing': case 'in_progress':
+    67→      return 'bg-amber-100 text-amber-800';
+    68→    case 'cancelled': case 'failed': case 'rejected': case 'closed':
+    69→      return 'bg-red-100 text-red-800';
+    70→    case 'confirmed': case 'partial':
+    71→      return 'bg-blue-100 text-blue-800';
+    72→    case 'overdue':
+    73→      return 'bg-orange-100 text-orange-800';
+    74→    default:
+    75→      return 'bg-muted text-muted-foreground';
+    76→  }
+    77→}
+    78→
+    79→export default function CustomerDashboard() {
+    80→  const { navigate } = useNavigationStore();
+    81→  const { user, isAuthenticated } = useAuthStore();
+    82→
+    83→  const [activeTab, setActiveTab] = useState('vehicles');
+    84→
+    85→  // Data states
+    86→  const [purchases, setPurchases] = useState<any[]>([]);
+    87→  const [rentals, setRentals] = useState<RentalBooking[]>([]);
+    88→  const [wishlist, setWishlist] = useState<any[]>([]);
+    89→  const [transactions, setTransactions] = useState<any[]>([]);
+    90→  const [loading, setLoading] = useState(true);
+    91→
+    92→  // Profile
+    93→  const [profileForm, setProfileForm] = useState({ name: '', phone: '', address: '' });
+    94→  const [profileLoading, setProfileLoading] = useState(false);
+    95→
+    96→  // Stats
+    97→  const [stats, setStats] = useState({ purchases: 0, rentals: 0, wishlist: 0, points: 0 });
+    98→
+    99→  const fetchDashboardData = useCallback(async () => {
+   100→    if (!user) return;
+   101→    setLoading(true);
+   102→    try {
+   103→      const headers = { 'Content-Type': 'application/json' };
+   104→
+   105→      // Fetch sales (purchases)
+   106→      try {
+   107→        const res = await fetch('/api/sales', { headers });
+   108→        const json = await res.json();
+   109→        if (json.success) {
+   110→          const list = json.data.sales || json.data || [];
+   111→          setPurchases(list);
+   112→        }
+   113→      } catch { /* silent */ }
+   114→
+   115→      // Fetch rentals
+   116→      try {
+   117→        const res = await fetch('/api/rentals', { headers });
+   118→        const json = await res.json();
+   119→        if (json.success) {
+   120→          const list = json.data.bookings || json.data || [];
+   121→          setRentals(list);
+   122→        }
+   123→      } catch { /* silent */ }
+   124→
+   125→      // Fetch transactions
+   126→      try {
+   127→        const res = await fetch('/api/finance/transactions', { headers });
+   128→        const json = await res.json();
+   129→        if (json.success) {
+   130→          setTransactions(json.data.transactions || json.data || []);
+   131→        }
+   132→      } catch { /* silent */ }
+   133→
+   134→      // Profile form init
+   135→      if (user) {
+   136→        setProfileForm({
+   137→          name: user.name || '',
+   138→          phone: '',
+   139→          address: '',
+   140→        });
+   141→      }
+   142→    } catch { /* silent */ } finally {
+   143→      setLoading(false);
+   144→    }
+   145→  }, [user]);
+   146→
+   147→  useEffect(() => {
+   148→    if (isAuthenticated) fetchDashboardData();
+   149→  }, [isAuthenticated, fetchDashboardData]);
+   150→
+   151→  // Computed stats
+   152→  useEffect(() => {
+   153→    setStats({
+   154→      purchases: purchases.length,
+   155→      rentals: rentals.length,
+   156→      wishlist: wishlist.length || 3,
+   157→      points: 2450,
+   158→    });
+   159→  }, [purchases, rentals, wishlist]);
+   160→
+   161→  const handleUpdateProfile = async () => {
+   162→    setProfileLoading(true);
+   163→    try {
+   164→      const res = await fetch('/api/users/profile', {
+   165→        method: 'PATCH',
+   166→        headers: { 'Content-Type': 'application/json' },
+   167→        body: JSON.stringify(profileForm),
+   168→      });
+   169→      if (res.ok) {
+   170→        toast.success('Profile updated successfully!');
+   171→      } else {
+   172→        toast.error('Failed to update profile');
+   173→      }
+   174→    } catch { toast.error('Network error'); } finally { setProfileLoading(false); }
+   175→  };
+   176→
+   177→  const removeFromWishlist = (vehicleId: string) => {
+   178→    setWishlist((prev) => prev.filter((w) => w.vehicleId !== vehicleId));
+   179→    toast.info('Removed from wishlist');
+   180→  };
+   181→
+   182→  // ─── Login Prompt ──────────────────────────────────────────────────
+   183→  if (!isAuthenticated) {
+   184→    return (
+   185→      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+   186→        <Card className="max-w-md w-full border-border/50">
+   187→          <CardContent className="p-8 text-center">
+   188→            <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4">
+   189→              <LogIn className="w-8 h-8 text-emerald-700" />
+   190→            </div>
+   191→            <h2 className="text-xl font-bold mb-2">Login Required</h2>
+   192→            <p className="text-muted-foreground mb-6">Please log in to access your dashboard, view your orders, rentals, and wishlist.</p>
+   193→            <div className="flex gap-3 justify-center">
+   194→              <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => navigate('login')}>
+   195→                <LogIn className="w-4 h-4 mr-2" />Login
+   196→              </Button>
+   197→              <Button variant="outline" onClick={() => navigate('register')}>
+   198→                Create Account
+   199→              </Button>
+   200→            </div>
+   201→          </CardContent>
+   202→        </Card>
+   203→      </div>
+   204→    );
+   205→  }
+   206→
+   207→  return (
+   208→    <div className="min-h-screen bg-background">
+   209→      {/* Header */}
+   210→      <div className="bg-gradient-to-r from-emerald-800 to-emerald-900 text-white py-8 px-4 sm:px-6">
+   211→        <div className="max-w-7xl mx-auto">
+   212→          <div className="flex items-center gap-4">
+   213→            <Avatar className="w-14 h-14 border-2 border-white/30">
+   214→              <AvatarFallback className="bg-emerald-700 text-white text-lg font-bold">
+   215→                {(user?.name || 'U').charAt(0).toUpperCase()}
+   216→              </AvatarFallback>
+   217→            </Avatar>
+   218→            <div>
+   219→              <h1 className="text-xl sm:text-2xl font-bold">Welcome back, {user?.name || 'User'}!</h1>
+   220→              <p className="text-emerald-200 text-sm flex items-center gap-1">
+   221→                <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+   222→                {stats.points} Loyalty Points
+   223→              </p>
+   224→            </div>
+   225→          </div>
+   226→        </div>
+   227→      </div>
+   228→
+   229→      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+   230→        {/* Stats Cards */}
+   231→        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+   232→          {[
+   233→            { icon: ShoppingBag, label: 'Purchases', value: stats.purchases, color: 'bg-emerald-100 text-emerald-700' },
+   234→            { icon: Calendar, label: 'Rentals', value: stats.rentals, color: 'bg-amber-100 text-amber-700' },
+   235→            { icon: Heart, label: 'Wishlist', value: stats.wishlist, color: 'bg-red-100 text-red-700' },
+   236→            { icon: Trophy, label: 'Points', value: stats.points, color: 'bg-purple-100 text-purple-700' },
+   237→          ].map((s) => (
+   238→            <Card key={s.label} className="border-border/50">
+   239→              <CardContent className="p-4 flex items-center gap-3">
+   240→                <div className={cn('w-10 h-10 rounded-lg flex items-center justify-center', s.color)}>
+   241→                  <s.icon className="w-5 h-5" />
+   242→                </div>
+   243→                <div>
+   244→                  <p className="text-2xl font-bold">{s.value}</p>
+   245→                  <p className="text-xs text-muted-foreground">{s.label}</p>
+   246→                </div>
+   247→              </CardContent>
+   248→            </Card>
+   249→          ))}
+   250→        </div>
+   251→
+   252→        {/* Tabs */}
+   253→        <Tabs value={activeTab} onValueChange={setActiveTab}>
+   254→          <TabsList className="w-full justify-start overflow-x-auto mb-6">
+   255→            <TabsTrigger value="vehicles"><Package className="w-4 h-4 mr-1.5" />My Vehicles</TabsTrigger>
+   256→            <TabsTrigger value="rentals"><Calendar className="w-4 h-4 mr-1.5" />Rentals</TabsTrigger>
+   257→            <TabsTrigger value="wishlist"><Heart className="w-4 h-4 mr-1.5" />Wishlist</TabsTrigger>
+   258→            <TabsTrigger value="payments"><CreditCard className="w-4 h-4 mr-1.5" />Payments</TabsTrigger>
+   259→            <TabsTrigger value="documents"><FileText className="w-4 h-4 mr-1.5" />Documents</TabsTrigger>
+   260→            <TabsTrigger value="support"><MessageSquare className="w-4 h-4 mr-1.5" />Support</TabsTrigger>
+   261→            <TabsTrigger value="profile"><User className="w-4 h-4 mr-1.5" />Profile</TabsTrigger>
+   262→          </TabsList>
+   263→
+   264→          {/* My Vehicles / Purchases */}
+   265→          <TabsContent value="vehicles">
+   266→            <Card className="border-border/50">
+   267→              <CardHeader>
+   268→                <CardTitle className="text-lg">My Purchased Vehicles</CardTitle>
+   269→              </CardHeader>
+   270→              <CardContent>
+   271→                {loading ? (
+   272→                  <div className="space-y-3">
+   273→                    {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
+   274→                  </div>
+   275→                ) : purchases.length === 0 ? (
+   276→                  <div className="text-center py-10">
+   277→                    <Package className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+   278→                    <h3 className="font-semibold text-muted-foreground">No purchases yet</h3>
+   279→                    <p className="text-sm text-muted-foreground mt-1">Start browsing vehicles to make your first purchase</p>
+   280→                    <Button className="mt-4 bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => navigate('vehicle-listing')}>
+   281→                      Browse Vehicles
+   282→                    </Button>
+   283→                  </div>
+   284→                ) : (
+   285→                  <div className="overflow-x-auto max-h-96 overflow-y-auto">
+   286→                    <Table>
+   287→                      <TableHeader>
+   288→                        <TableRow>
+   289→                          <TableHead>Vehicle</TableHead>
+   290→                          <TableHead>Price</TableHead>
+   291→                          <TableHead>Status</TableHead>
+   292→                          <TableHead>Date</TableHead>
+   293→                          <TableHead>Payment</TableHead>
+   294→                        </TableRow>
+   295→                      </TableHeader>
+   296→                      <TableBody>
+   297→                        {purchases.map((p: any, i: number) => (
+   298→                          <TableRow key={p.id || i}>
+   299→                            <TableCell className="font-medium">
+   300→                              {p.vehicle ? `${p.vehicle.year} ${p.vehicle.make} ${p.vehicle.model}` : `Order #${(p.id || '').slice(-6)}`}
+   301→                            </TableCell>
+   302→                            <TableCell>{p.totalPrice ? formatPKR(p.totalPrice) : 'N/A'}</TableCell>
+   303→                            <TableCell>
+   304→                              <Badge className={cn('text-xs', getStatusColor(p.status))}>{p.status}</Badge>
+   305→                            </TableCell>
+   306→                            <TableCell className="text-sm text-muted-foreground">
+   307→                              {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : 'N/A'}
+   308→                            </TableCell>
+   309→                            <TableCell>
+   310→                              <Badge variant="outline" className="text-xs">{p.paymentStatus || 'pending'}</Badge>
+   311→                            </TableCell>
+   312→                          </TableRow>
+   313→                        ))}
+   314→                      </TableBody>
+   315→                    </Table>
+   316→                  </div>
+   317→                )}
+   318→              </CardContent>
+   319→            </Card>
+   320→          </TabsContent>
+   321→
+   322→          {/* Rental History */}
+   323→          <TabsContent value="rentals">
+   324→            <Card className="border-border/50">
+   325→              <CardHeader>
+   326→                <CardTitle className="text-lg flex items-center gap-2">
+   327→                  <Calendar className="w-5 h-5 text-primary" />Rental History
+   328→                </CardTitle>
+   329→              </CardHeader>
+   330→              <CardContent>
+   331→                {loading ? (
+   332→                  <div className="space-y-3">
+   333→                    {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
+   334→                  </div>
+   335→                ) : rentals.length === 0 ? (
+   336→                  <div className="text-center py-10">
+   337→                    <Calendar className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+   338→                    <h3 className="font-semibold text-muted-foreground">No rental history</h3>
+   339→                    <p className="text-sm text-muted-foreground mt-1">You haven&apos;t rented any vehicles yet</p>
+   340→                    <Button className="mt-4 bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => navigate('rentals')}>
+   341→                      Rent a Vehicle
+   342→                    </Button>
+   343→                  </div>
+   344→                ) : (
+   345→                  <div className="overflow-x-auto max-h-96 overflow-y-auto">
+   346→                    <Table>
+   347→                      <TableHeader>
+   348→                        <TableRow>
+   349→                          <TableHead>Vehicle</TableHead>
+   350→                          <TableHead>Dates</TableHead>
+   351→                          <TableHead>Type</TableHead>
+   352→                          <TableHead>Total</TableHead>
+   353→                          <TableHead>Status</TableHead>
+   354→                        </TableRow>
+   355→                      </TableHeader>
+   356→                      <TableBody>
+   357→                        {rentals.map((r) => (
+   358→                          <TableRow key={r.id}>
+   359→                            <TableCell className="font-medium">
+   360→                              {r.vehicle ? `${r.vehicle.year} ${r.vehicle.make} ${r.vehicle.model}` : 'N/A'}
+   361→                            </TableCell>
+   362→                            <TableCell className="text-sm">
+   363→                              {new Date(r.startDate).toLocaleDateString()} - {new Date(r.endDate).toLocaleDateString()}
+   364→                            </TableCell>
+   365→                            <TableCell className="capitalize text-sm">{r.rentalType}</TableCell>
+   366→                            <TableCell className="font-medium">{formatPKR(r.totalPrice)}</TableCell>
+   367→                            <TableCell>
+   368→                              <Badge className={cn('text-xs', getStatusColor(r.status))}>{r.status}</Badge>
+   369→                            </TableCell>
+   370→                          </TableRow>
+   371→                        ))}
+   372→                      </TableBody>
+   373→                    </Table>
+   374→                  </div>
+   375→                )}
+   376→              </CardContent>
+   377→            </Card>
+   378→          </TabsContent>
+   379→
+   380→          {/* Wishlist */}
+   381→          <TabsContent value="wishlist">
+   382→            <Card className="border-border/50">
+   383→              <CardHeader>
+   384→                <CardTitle className="text-lg flex items-center gap-2">
+   385→                  <Heart className="w-5 h-5 text-red-500" />My Wishlist
+   386→                </CardTitle>
+   387→              </CardHeader>
+   388→              <CardContent>
+   389→                {loading ? (
+   390→                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+   391→                    {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-48 w-full rounded-lg" />)}
+   392→                  </div>
+   393→                ) : wishlist.length === 0 ? (
+   394→                  <div className="text-center py-10">
+   395→                    <Heart className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+   396→                    <h3 className="font-semibold text-muted-foreground">Your wishlist is empty</h3>
+   397→                    <p className="text-sm text-muted-foreground mt-1">Save vehicles you like to your wishlist</p>
+   398→                    <Button className="mt-4 bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => navigate('vehicle-listing')}>
+   399→                      Browse Vehicles
+   400→                    </Button>
+   401→                  </div>
+   402→                ) : (
+   403→                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+   404→                    {wishlist.map((w: any) => {
+   405→                      const v = w.vehicle;
+   406→                      if (!v) return null;
+   407→                      const images = parseImages(v.images);
+   408→                      return (
+   409→                        <Card key={w.id || w.vehicleId} className="overflow-hidden border border-border/50 hover:shadow-md transition-shadow">
+   410→                          <div className="relative h-40 bg-muted cursor-pointer" onClick={() => navigate('vehicle-detail', { id: v.id })}>
+   411→                            <img src={images[0] || '/placeholder-car.png'} alt="" className="w-full h-full object-cover" />
+   412→                          </div>
+   413→                          <CardContent className="p-3">
+   414→                            <h3 className="font-semibold text-sm">{v.year} {v.make} {v.model}</h3>
+   415→                            <p className="text-primary font-bold text-sm">{formatPKR(v.price)}</p>
+   416→                            <div className="flex gap-2 mt-2">
+   417→                              <Button size="sm" variant="outline" className="flex-1 text-xs" onClick={() => navigate('vehicle-detail', { id: v.id })}>
+   418→                                <Eye className="w-3 h-3 mr-1" />View
+   419→                              </Button>
+   420→                              <Button size="sm" variant="ghost" className="text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => removeFromWishlist(v.id)}>
+   421→                                <X className="w-4 h-4" />
+   422→                              </Button>
+   423→                            </div>
+   424→                          </CardContent>
+   425→                        </Card>
+   426→                      );
+   427→                    })}
+   428→                  </div>
+   429→                )}
+   430→              </CardContent>
+   431→            </Card>
+   432→          </TabsContent>
+   433→
+   434→          {/* Payment History */}
+   435→          <TabsContent value="payments">
+   436→            <Card className="border-border/50">
+   437→              <CardHeader>
+   438→                <CardTitle className="text-lg flex items-center gap-2">
+   439→                  <CreditCard className="w-5 h-5 text-primary" />Payment History
+   440→                </CardTitle>
+   441→              </CardHeader>
+   442→              <CardContent>
+   443→                {loading ? (
+   444→                  <div className="space-y-3">
+   445→                    {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+   446→                  </div>
+   447→                ) : transactions.length === 0 ? (
+   448→                  <div className="text-center py-10">
+   449→                    <CreditCard className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+   450→                    <h3 className="font-semibold text-muted-foreground">No transactions yet</h3>
+   451→                    <p className="text-sm text-muted-foreground mt-1">Your payment history will appear here</p>
+   452→                  </div>
+   453→                ) : (
+   454→                  <div className="overflow-x-auto max-h-96 overflow-y-auto">
+   455→                    <Table>
+   456→                      <TableHeader>
+   457→                        <TableRow>
+   458→                          <TableHead>Date</TableHead>
+   459→                          <TableHead>Description</TableHead>
+   460→                          <TableHead>Type</TableHead>
+   461→                          <TableHead>Method</TableHead>
+   462→                          <TableHead>Amount</TableHead>
+   463→                          <TableHead>Status</TableHead>
+   464→                        </TableRow>
+   465→                      </TableHeader>
+   466→                      <TableBody>
+   467→                        {transactions.slice(0, 20).map((t: any, i: number) => (
+   468→                          <TableRow key={t.id || i}>
+   469→                            <TableCell className="text-sm text-muted-foreground">
+   470→                              {t.createdAt ? new Date(t.createdAt).toLocaleDateString() : 'N/A'}
+   471→                            </TableCell>
+   472→                            <TableCell className="text-sm">{t.description || t.referenceType || 'Transaction'}</TableCell>
+   473→                            <TableCell>
+   474→                              <Badge variant={t.type === 'credit' ? 'default' : 'secondary'} className="text-xs">
+   475→                                {t.type}
+   476→                              </Badge>
+   477→                            </TableCell>
+   478→                            <TableCell className="capitalize text-sm">{t.method || 'N/A'}</TableCell>
+   479→                            <TableCell className={cn('font-semibold text-sm', t.type === 'credit' ? 'text-emerald-600' : 'text-red-600')}>
+   480→                              {t.type === 'credit' ? '+' : '-'}{formatPKR(t.amount)}
+   481→                            </TableCell>
+   482→                            <TableCell>
+   483→                              <Badge className={cn('text-xs', getStatusColor(t.status))}>{t.status}</Badge>
+   484→                            </TableCell>
+   485→                          </TableRow>
+   486→                        ))}
+   487→                      </TableBody>
+   488→                    </Table>
+   489→                  </div>
+   490→                )}
+   491→              </CardContent>
+   492→            </Card>
+   493→          </TabsContent>
+   494→
+   495→          {/* Documents */}
+   496→          <TabsContent value="documents">
+   497→            <Card className="border-border/50">
+   498→              <CardHeader>
+   499→                <CardTitle className="text-lg flex items-center gap-2">
+   500→                  <FileText className="w-5 h-5 text-primary" />My Documents
+   501→                </CardTitle>
+   502→              </CardHeader>
+   503→              <CardContent>
+   504→                <div className="text-center py-10">
+   505→                  <FileText className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+   506→                  <h3 className="font-semibold text-muted-foreground">No documents uploaded</h3>
+   507→                  <p className="text-sm text-muted-foreground mt-1">Your purchase documents, invoices, and agreements will appear here</p>
+   508→                </div>
+   509→              </CardContent>
+   510→            </Card>
+   511→          </TabsContent>
+   512→
+   513→          {/* Support */}
+   514→          <TabsContent value="support">
+   515→            <Card className="border-border/50">
+   516→              <CardHeader>
+   517→                <CardTitle className="text-lg flex items-center gap-2">
+   518→                  <MessageSquare className="w-5 h-5 text-primary" />Support Tickets
+   519→                </CardTitle>
+   520→              </CardHeader>
+   521→              <CardContent>
+   522→                <div className="text-center py-10">
+   523→                  <MessageSquare className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+   524→                  <h3 className="font-semibold text-muted-foreground">No support tickets</h3>
+   525→                  <p className="text-sm text-muted-foreground mt-1">Need help? Create a support ticket and our team will assist you.</p>
+   526→                  <Button className="mt-4 bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => toast.info('Support ticket creation coming soon!')}>
+   527→                    Create Ticket
+   528→                  </Button>
+   529→                </div>
+   530→              </CardContent>
+   531→            </Card>
+   532→          </TabsContent>
+   533→
+   534→          {/* Profile */}
+   535→          <TabsContent value="profile">
+   536→            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+   537→              <Card className="border-border/50 md:col-span-2">
+   538→                <CardHeader>
+   539→                  <CardTitle className="text-lg">Edit Profile</CardTitle>
+   540→                </CardHeader>
+   541→                <CardContent className="space-y-4">
+   542→                  <div>
+   543→                    <label className="text-sm font-medium mb-1 flex items-center gap-1"><User className="w-3.5 h-3.5" />Name</label>
+   544→                    <Input
+   545→                      value={profileForm.name}
+   546→                      onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+   547→                      placeholder="Your full name"
+   548→                    />
+   549→                  </div>
+   550→                  <div>
+   551→                    <label className="text-sm font-medium mb-1 flex items-center gap-1"><Mail className="w-3.5 h-3.5" />Email</label>
+   552→                    <Input value={user?.email || ''} disabled className="bg-muted" />
+   553→                    <p className="text-xs text-muted-foreground mt-1">Email cannot be changed</p>
+   554→                  </div>
+   555→                  <div>
+   556→                    <label className="text-sm font-medium mb-1 flex items-center gap-1"><Phone className="w-3.5 h-3.5" />Phone</label>
+   557→                    <Input
+   558→                      value={profileForm.phone}
+   559→                      onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+   560→                      placeholder="+92 3XX XXXXXXX"
+   561→                    />
+   562→                  </div>
+   563→                  <div>
+   564→                    <label className="text-sm font-medium mb-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />Address</label>
+   565→                    <Textarea
+   566→                      value={profileForm.address}
+   567→                      onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })}
+   568→                      placeholder="Your address"
+   569→                      rows={3}
+   570→                    />
+   571→                  </div>
+   572→                  <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleUpdateProfile} disabled={profileLoading}>
+   573→                    {profileLoading ? 'Saving...' : 'Save Changes'}
+   574→                  </Button>
+   575→                </CardContent>
+   576→              </Card>
+   577→
+   578→              {/* Account Info Card */}
+   579→              <Card className="border-border/50">
+   580→                <CardHeader>
+   581→                  <CardTitle className="text-lg">Account Info</CardTitle>
+   582→                </CardHeader>
+   583→                <CardContent className="space-y-3">
+   584→                  <div className="flex items-center gap-3">
+   585→                    <Avatar className="w-16 h-16">
+   586→                      <AvatarFallback className="bg-emerald-100 text-emerald-700 text-xl font-bold">
+   587→                        {(user?.name || 'U').charAt(0).toUpperCase()}
+   588→                      </AvatarFallback>
+   589→                    </Avatar>
+   590→                    <div>
+   591→                      <p className="font-semibold">{user?.name}</p>
+   592→                      <p className="text-sm text-muted-foreground">{user?.email}</p>
+   593→                      <Badge variant="secondary" className="mt-1 capitalize">{user?.role}</Badge>
+   594→                    </div>
+   595→                  </div>
+   596→                  <Separator />
+   597→                  <div className="space-y-2 text-sm">
+   598→                    <div className="flex justify-between">
+   599→                      <span className="text-muted-foreground">Member Since</span>
+   600→                      <span>{new Date().toLocaleDateString('en-PK', { year: 'numeric', month: 'long' })}</span>
+   601→                    </div>
+   602→                    <div className="flex justify-between">
+   603→                      <span className="text-muted-foreground">Loyalty Points</span>
+   604→                      <span className="font-bold text-primary">{stats.points}</span>
+   605→                    </div>
+   606→                    <div className="flex justify-between">
+   607→                      <span className="text-muted-foreground">Total Purchases</span>
+   608→                      <span>{stats.purchases}</span>
+   609→                    </div>
+   610→                    <div className="flex justify-between">
+   611→                      <span className="text-muted-foreground">Total Rentals</span>
+   612→                      <span>{stats.rentals}</span>
+   613→                    </div>
+   614→                  </div>
+   615→                </CardContent>
+   616→              </Card>
+   617→            </div>
+   618→          </TabsContent>
+   619→        </Tabs>
+   620→      </div>
+   621→    </div>
+   622→  );
+   623→}
